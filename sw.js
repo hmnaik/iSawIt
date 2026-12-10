@@ -1,10 +1,13 @@
 // Offline cache: serve from cache immediately, refresh in the background.
 // Bump CACHE when you change files so old caches are dropped.
-const CACHE = 'isawit-bci-v4';
+const CACHE = 'isawit-bci-v5';
 const SHELL = ['./', 'index.html', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Cache each file separately so one missing file can't abort the whole install (addAll is all-or-nothing).
+  e.waitUntil(caches.open(CACHE)
+    .then(c => Promise.allSettled(SHELL.map(u => c.add(u))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
