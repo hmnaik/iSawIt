@@ -347,6 +347,11 @@ function renderSession(s) {
         : (isCustom && !q ? 'Your custom list is empty for this group. Add your first species below.' : 'No match.')));
     }
     if (!view.edit) nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, isCustom ? '+ Add species to my list' : '+ Add species not in list'));
+    if (!view.edit) {
+      const n = hiddenTotal();
+      nodes.push(h('div', { class: 'listfoot' },
+        h('button', { class: 'link', onclick: () => setEdit(true) }, n ? `Edit list · ${n} hidden` : 'Edit list')));
+    }
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);
   };
@@ -372,17 +377,16 @@ function renderSession(s) {
     save(); view.q = ''; render();
   };
 
-  const editBtn = h('button', { class: 'link', onclick: () => { view.edit = !view.edit; render(); } });
-  const hiddenNote = h('button', { class: 'link', onclick: () => { view.edit = true; render(); } });
-  const restoreBtn = h('button', { class: 'link', onclick: restoreAll }, 'Restore all');
-  const editInfo = h('small', {});
+  const setEdit = on => { view.edit = on; render(); };
+  // Edit-mode banner above the list (Done stays reachable without scrolling a long list).
+  const editBar = h('div', { class: 'editbar' });
   const updateEditUi = () => {
     const n = hiddenTotal();
-    editBtn.textContent = view.edit ? 'Done' : 'Edit list';
-    hiddenNote.textContent = n + ' hidden';
-    hiddenNote.style.display = (!view.edit && n) ? '' : 'none';
-    restoreBtn.style.display = (view.edit && n) ? '' : 'none';
-    editInfo.textContent = view.edit ? `Tap a species to hide or unhide it. ${n} hidden.` : '';
+    editBar.style.display = view.edit ? '' : 'none';
+    editBar.replaceChildren(...(view.edit ? [
+      h('small', {}, `Tap a species to hide or unhide it. ${n} hidden.`),
+      n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
+      h('button', { class: 'link', onclick: () => setEdit(false) }, 'Done')] : []).filter(Boolean));
   };
 
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
@@ -403,8 +407,8 @@ function renderSession(s) {
       h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats),
       h('button', { class: 'end', onclick: end }, 'End')),
     tabs,
-    h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen'), editBtn, hiddenNote, restoreBtn),
-    editInfo,
+    h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
+    editBar,
     list);
   updateStats();
   updateEditUi();
