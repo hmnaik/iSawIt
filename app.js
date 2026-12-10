@@ -245,6 +245,37 @@ function renderHome() {
     ? h('button', { class: 'link', onclick: async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); } }, 'Install app')
     : (ios && !navigator.standalone ? h('p', { class: 'note' }, 'To install: tap Share, then “Add to Home Screen”.') : null);
 
+  const b = t => h('b', {}, t);
+  const guide = h('details', { class: 'guide' },
+    h('summary', {}, 'How to use iSawIt'),
+    h('h3', {}, 'Before you go'),
+    h('ol', {},
+      h('li', {}, 'Enter your name and pick your spot (', b('+ Add spot'), ' if it is missing).'),
+      h('li', {}, 'Choose a species list: ', b('Quick'), ' (short list of common species), ', b('Full checklist'),
+        ' (every species in the BCI checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
+      h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV always records the Latin name.'),
+      h('li', {}, 'Tap ', b('Start session'), '. Allow location if asked.')),
+    h('h3', {}, 'In the field'),
+    h('ul', {},
+      h('li', {}, 'Pick a tab (Bats, Birds, Mammals, Insects) and ', b('tap a species once per individual'), '.'),
+      h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
+      h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
+      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
+    h('h3', {}, 'Tidy the list'),
+    h('ul', {},
+      h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
+        b('Restore all'), ' undoes everything; ', b('Done'), ' returns to recording.'),
+      h('li', {}, 'A species already recorded in this session cannot be hidden. Undo its count first.')),
+    h('h3', {}, 'When you finish'),
+    h('ol', {},
+      h('li', {}, 'Tap ', b('End'), ' and confirm.'),
+      h('li', {}, 'Tap ', b('CSV'), ' next to the session, or ', b('Export all sessions'), '. On a phone, choose where to send it (email, Drive, etc.).'),
+      h('li', {}, b('Export after every visit.'), ' Your data is stored only on this device; clearing browser data or uninstalling the app erases it.')),
+    h('h3', {}, 'Tips'),
+    h('ul', {},
+      h('li', {}, 'Install it to your home screen (Chrome: ', b('Install app'), '; iPhone: Share, then ', b('Add to Home Screen'), ') so it opens like an app and works offline.'),
+      h('li', {}, 'The screen stays on during a session.')));
+
   root.replaceChildren(
     h('header', {}, h('h1', {}, cfg.title || 'iSawIt - BCI')),
     h('main', {},
@@ -254,6 +285,7 @@ function renderHome() {
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species list'), listPicker),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
       h('button', { class: 'primary', onclick: start }, 'Start session'),
+      guide,
       h('h2', {}, 'Finished sessions'),
       history,
       done.length ? h('p', {}, h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)')) : null,
