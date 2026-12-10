@@ -5,13 +5,14 @@ Static PWA (index.html, app.js, sw.js, manifest.json) for logging BCI (Panama) s
 - Entries are `{n: latin, c: common?}`. Session `nameMode` (common/latin) only affects display; `e.sp` records the Latin name. Extra common names: `common_names_extra.csv`.
 - Bump `CACHE` in sw.js when data/code changes.
 
-## Status (2026-10-09)
-Prototype done: BCI data, Common/Latin name option, Insects Quick = 50 test. NOT yet browser-tested (no node here to syntax-check app.js).
-Added (2026-12-10, untested): 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"); "Edit list" mode hides/unhides species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all". Reordering deliberately dropped.
-Next iteration (later), open items:
-- Browser-test start screen, name modes and CSV export (new cols `common_name`, `name_mode`).
+## Status (2026-12-10)
+Working and browser-tested by the user, online and offline (still no node here; headless Chrome can be used to check that the page renders).
+Features: BCI data, Common/Latin name option, Insects Quick = 50 test, 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"), "Edit list" mode (footer link under the add button) to hide/unhide species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all", in-app "How to use" guide on the start screen (`guide` in `renderHome`). Reordering deliberately dropped.
+Offline: `sw.js` caches the shell per file; `icon-192.png`/`icon-512.png` were generated from `icon.svg` (a missing file used to abort SW install). Keep every file listed in `SHELL` present.
+User docs live in README.md and the in-app guide: update both when behaviour changes.
+Open items:
 - Real insect Quick list (currently first 50 = all Achilidae).
 - Mammals CSV contains bats (duplicates Bats tab) -> consider filtering.
 - Birds CSV has a beetle (*Ceraspis squamulifera*) and Nasua nasua (BCI has N. narica) -> check source.
 - Replace placeholder spots (Lab Clearing, Trail, Canopy Tower, Dock) with real BCI sites.
-- If changes aren't visible: service worker cache; bump CACHE in sw.js, hard refresh / unregister SW.
+- If changes aren't visible: service worker cache (stale-while-revalidate, so reload twice); bump CACHE in sw.js, hard refresh / unregister SW.
