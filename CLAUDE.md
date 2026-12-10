@@ -7,6 +7,7 @@ Static PWA (index.html, app.js, sw.js, manifest.json) for logging BCI (Panama) s
 
 ## Status (2026-10-09)
 Prototype done: BCI data, Common/Latin name option, Insects Quick = 50 test. NOT yet browser-tested (no node here to syntax-check app.js).
+Added (2026-12-10, untested): 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"); "Edit list" mode hides/unhides species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all". Reordering deliberately dropped.
 Next iteration (later), open items:
 - Browser-test start screen, name modes and CSV export (new cols `common_name`, `name_mode`).
 - Real insect Quick list (currently first 50 = all Achilidae).

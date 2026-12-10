@@ -6,7 +6,7 @@ const root = document.getElementById('app');
 
 let cfg = { title: 'iSawIt - BCI', spots: [], taxa: {}, taxaFull: {} };
 let db = loadDb();
-let view = { taxon: null, q: '', seenOnly: false };
+let view = { taxon: null, q: '', seenOnly: false, edit: false };
 let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
@@ -15,9 +15,12 @@ let installPrompt = null;
 function loadDb() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.sessions)) return d;
+    if (d && Array.isArray(d.sessions)) {
+      d.custom = d.custom || {}; d.myList = d.myList || {}; d.hidden = d.hidden || {};
+      return d;
+    }
   } catch (e) {}
-  return { spots: [], custom: {}, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
+  return { spots: [], custom: {}, myList: {}, hidden: {}, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -69,6 +72,13 @@ function baseListFor(tx, listType) {
 function speciesByTaxon(listType, mode) {
   const out = {};
   const taxa = new Set([...Object.keys(cfg.taxa || {}), ...Object.keys(cfg.taxaFull || {})]);
+  if (listType === 'custom') {
+    // Custom list: only what the user has entered (db.myList); never mixed with Quick/Full.
+    for (const tx of new Set([...taxa, ...Object.keys(db.myList)])) {
+      out[tx] = (db.myList[tx] || []).map(norm).sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
+    }
+    return out;
+  }
   for (const tx of taxa) {
     out[tx] = baseListFor(tx, listType).map(norm).sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
   }
@@ -82,7 +92,7 @@ function speciesByTaxon(listType, mode) {
 // so picking a name that exists in the "other" tier reuses its scientific name instead of duplicating it.
 function knownSpecies(tx, name) {
   const lower = name.toLowerCase();
-  const pools = [(cfg.taxa || {})[tx] || [], (cfg.taxaFull || {})[tx] || [], db.custom[tx] || []];
+  const pools = [(cfg.taxa || {})[tx] || [], (cfg.taxaFull || {})[tx] || [], db.custom[tx] || [], db.myList[tx] || []];
   for (const pool of pools) {
     const hit = pool.map(norm).find(x => x.n.toLowerCase() === lower);
     if (hit) return hit;
@@ -98,6 +108,7 @@ function csvCell(v) {
 }
 function speciesSource(tx, name, listType) {
   const lower = name.toLowerCase();
+  if (listType === 'custom') return 'custom';
   const otherType = listType === 'full' ? 'quick' : 'full';
   if (baseListFor(tx, listType).map(norm).some(x => x.n.toLowerCase() === lower)) return listType;
   if (baseListFor(tx, otherType).map(norm).some(x => x.n.toLowerCase() === lower)) return otherType;
@@ -169,12 +180,14 @@ function renderHome() {
     h('label', { class: 'chk' }, nameRadioCommon, 'Common names'),
     h('label', { class: 'chk' }, nameRadioLatin, 'Latin names'));
 
-  const listType = db.lastListType === 'full' ? 'full' : 'quick';
+  const listType = ['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick';
   const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick' });
   const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: listType === 'full' });
+  const listRadioCustom = h('input', { type: 'radio', name: 'listtype', value: 'custom', checked: listType === 'custom' });
   const listPicker = h('div', { class: 'tools' },
     h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-    h('label', { class: 'chk' }, listRadioFull, 'Full checklist'));
+    h('label', { class: 'chk' }, listRadioFull, 'Full checklist'),
+    h('label', { class: 'chk' }, listRadioCustom, 'Custom list (build your own)'));
 
   const addSpot = () => {
     const name = (prompt('New spot name:') || '').trim();
@@ -188,7 +201,7 @@ function renderHome() {
     const observer = obs.value.trim();
     if (!observer) { obs.focus(); return alert('Enter your name.'); }
     if (!spotSel.value) return alert('Select a spot.');
-    const chosenListType = listRadioFull.checked ? 'full' : 'quick';
+    const chosenListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
@@ -204,7 +217,7 @@ function renderHome() {
           () => {}, { timeout: 8000, maximumAge: 60000 });
       }
     } catch (e) {}
-    view.q = ''; view.seenOnly = false;
+    view.q = ''; view.seenOnly = false; view.edit = false;
     render();
   };
 
@@ -284,14 +297,43 @@ function renderSession(s) {
     save(); updateCard(name); updateStats();
   };
 
+  // Hidden species are stored per list type: db.hidden[listType][taxon] = [latin names].
+  const isCustom = s.listType === 'custom';
+  const hiddenOf = tx => ((db.hidden[s.listType] || {})[tx] || []);
+  const isHidden = (tx, name) => hiddenOf(tx).some(x => x.toLowerCase() === name.toLowerCase());
+  const hiddenTotal = () => Object.values(db.hidden[s.listType] || {}).reduce((n, a) => n + a.length, 0);
+  const setHidden = (tx, name, hide) => {
+    const store = (db.hidden[s.listType] = db.hidden[s.listType] || {});
+    const rest = (store[tx] || []).filter(x => x.toLowerCase() !== name.toLowerCase());
+    store[tx] = hide ? [...rest, name] : rest;
+    if (!store[tx].length) delete store[tx];
+  };
+  const toggleHide = (tx, name) => {
+    if (isHidden(tx, name)) setHidden(tx, name, false);
+    else if (countOf(name) > 0) return alert('This species has records in the current session. Undo them (−) before hiding it.');
+    else setHidden(tx, name, true);
+    save(); drawList(); updateEditUi();
+  };
+  const restoreAll = () => {
+    if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
+    delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
+  };
+
   const list = h('div', { id: 'list' });
   const drawList = () => {
     for (const k of Object.keys(cards)) delete cards[k];
     const q = view.q.trim().toLowerCase();
     const items = (data[view.taxon] || []).filter(it =>
+      (view.edit || !isHidden(view.taxon, it.n)) &&
       (!q || it.n.toLowerCase().includes(q) || (it.c || '').toLowerCase().includes(q)) &&
       (!view.seenOnly || countOf(it.n) > 0));
     const nodes = items.map(it => {
+      if (view.edit) {
+        const hid = isHidden(view.taxon, it.n);
+        return h('div', { class: 'sp edit' + (hid ? ' dim' : '') },
+          h('button', { class: 'tap', onclick: () => toggleHide(view.taxon, it.n) },
+            h('span', {}, labelOf(it, mode)), h('b', {}, hid ? 'Hidden' : 'Hide')));
+      }
       const count = h('b', {});
       const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it.n, view.taxon, -1) }, '−');
       const card = h('div', { class: 'sp' },
@@ -300,8 +342,11 @@ function renderSession(s) {
       cards[it.n] = { card, count, minus };
       return card;
     });
-    if (!nodes.length) nodes.push(h('p', { class: 'empty' }, view.seenOnly ? 'Nothing recorded in this group yet.' : 'No match.'));
-    nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species not in list'));
+    if (!nodes.length) {
+      nodes.push(h('p', { class: 'empty' }, view.seenOnly ? 'Nothing recorded in this group yet.'
+        : (isCustom && !q ? 'Your custom list is empty for this group. Add your first species below.' : 'No match.')));
+    }
+    if (!view.edit) nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, isCustom ? '+ Add species to my list' : '+ Add species not in list'));
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);
   };
@@ -309,11 +354,35 @@ function renderSession(s) {
   const addSpecies = () => {
     const name = (prompt(`New ${view.taxon} species name (counted once):`, view.q.trim()) || '').trim();
     if (!name) return;
-    const known = knownSpecies(view.taxon, name);
-    const finalName = known ? known.n : name;
-    if (!known) { (db.custom[view.taxon] = db.custom[view.taxon] || []).push({ n: name }); }
-    s.events.push({ t: new Date().toISOString(), sp: finalName, tx: view.taxon });
+    const tx = view.taxon;
+    let finalName;
+    if (isCustom) {
+      const common = (prompt('Common name (optional):') || '').trim();
+      const pool = (db.myList[tx] = db.myList[tx] || []);
+      const hit = pool.find(x => x.n.toLowerCase() === name.toLowerCase());
+      if (hit) { if (common && !hit.c) hit.c = common; finalName = hit.n; }
+      else { pool.push(common ? { n: name, c: common } : { n: name }); finalName = name; }
+    } else {
+      const known = knownSpecies(tx, name);
+      finalName = known ? known.n : name;
+      if (!known) { (db.custom[tx] = db.custom[tx] || []).push({ n: name }); }
+    }
+    if (isHidden(tx, finalName)) setHidden(tx, finalName, false);
+    s.events.push({ t: new Date().toISOString(), sp: finalName, tx });
     save(); view.q = ''; render();
+  };
+
+  const editBtn = h('button', { class: 'link', onclick: () => { view.edit = !view.edit; render(); } });
+  const hiddenNote = h('button', { class: 'link', onclick: () => { view.edit = true; render(); } });
+  const restoreBtn = h('button', { class: 'link', onclick: restoreAll }, 'Restore all');
+  const editInfo = h('small', {});
+  const updateEditUi = () => {
+    const n = hiddenTotal();
+    editBtn.textContent = view.edit ? 'Done' : 'Edit list';
+    hiddenNote.textContent = n + ' hidden';
+    hiddenNote.style.display = (!view.edit && n) ? '' : 'none';
+    restoreBtn.style.display = (view.edit && n) ? '' : 'none';
+    editInfo.textContent = view.edit ? `Tap a species to hide or unhide it. ${n} hidden.` : '';
   };
 
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
@@ -326,7 +395,7 @@ function renderSession(s) {
 
   const end = () => {
     if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
-    s.end = new Date().toISOString(); db.active = null; save(); render();
+    s.end = new Date().toISOString(); db.active = null; view.edit = false; save(); render();
   };
 
   root.replaceChildren(
@@ -334,9 +403,11 @@ function renderSession(s) {
       h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats),
       h('button', { class: 'end', onclick: end }, 'End')),
     tabs,
-    h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
+    h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen'), editBtn, hiddenNote, restoreBtn),
+    editInfo,
     list);
   updateStats();
+  updateEditUi();
   drawList();
 }
 
