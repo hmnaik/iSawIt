@@ -1,22 +1,119 @@
 # iSawIt
 
-A simple offline-capable webapp (PWA) to quickly log wildlife sightings on **Barro Colorado Island (BCI), Panama** and export them as CSV.
+A simple web app (PWA) for quickly logging wildlife sightings on **Barro Colorado Island (BCI), Panama**. Tap a species each time you see an individual, then export the session as a CSV file.
 
-## Taxa
-Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (CSV files in this repo) and can be shown by **common name or Latin name** (chosen at session start; species without a common name show the Latin name). The recorded species is always the Latin name. Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded.
+Everything is stored on your own device. There is no account and no server.
 
-- **Insects:** the Quick list has only 50 species as a test; the full checklist (~1,940 species) is selectable as "Full checklist" at session start.
-- Species not in a list can be added in the app.
+---
 
-## Spots
-Placeholder BCI spots (Lab Clearing, Trail, Canopy Tower, Dock) live in `config.json`; more can be added in the app.
+## For users
 
-## Updating the species lists
+### Getting started
+1. Open the app's web address in your phone's browser.
+2. Optional: install it so it opens like a normal app.
+   - **Android / Chrome:** tap **Install app** on the start screen, or use the browser menu.
+   - **iPhone / Safari:** tap Share, then **Add to Home Screen**.
+3. Use the same browser or installed app each time, because your data is stored there.
+
+### Starting a session
+On the start screen, fill in:
+
+| Field | What it does |
+|---|---|
+| **Observer** | Your name. It is remembered for next time. |
+| **Spot** | Where you are. Use **+ Add spot** if yours is not listed. |
+| **Species list** | Which species you will see (see below). |
+| **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV always records the Latin name, plus the common name when known. |
+
+Tap **Start session**. If you allow location access, the session's coordinates are saved too. The screen stays on while a session is running.
+
+### Choosing a species list
+- **Quick list:** a short list of common species for each group. Note: the Insects Quick list currently holds only 50 species, as a test.
+- **Full checklist:** every species in the BCI checklists (about 1,940 insects, plus bats, birds and mammals).
+- **Custom list (build your own):** starts empty. You add only the species you want, and they are kept for all future sessions. This list is separate from Quick and Full: species you add to Custom do not appear there, and the reverse.
+
+### Recording sightings
+- Pick a group tab: **Bats, Birds, Mammals, Insects**.
+- **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
+- Tapped one by mistake? Press **−** on that card to undo the latest one.
+- **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
+- The header shows individuals, species and elapsed time.
+
+### Adding a species that isn't listed
+Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
+- Enter the name. In a Custom session you can also enter a common name (optional).
+- The species is counted once straight away. Tap it later for more.
+- In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
+
+### Hiding species you don't need (Edit list)
+Long lists get unwieldy. You can hide species without deleting anything.
+1. Scroll to the bottom of the list and tap **Edit list**. If something is already hidden, it reads **Edit list · N hidden**.
+2. A green bar appears at the top. **Tap a species to hide it.** Tap a hidden (dimmed) species to show it again.
+3. **Restore all** brings every hidden species back. **Done** returns to recording.
+
+Good to know:
+- A species with a count above 0 in the current session cannot be hidden. Undo its records with **−** first.
+- Hiding is remembered separately for Quick, Full and Custom, so hiding a species in Quick does not affect Full.
+- Adding a hidden species again makes it visible.
+
+### Ending a session and exporting
+- Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
+- Each finished session has a **CSV** button. **Export all sessions (CSV)** exports everything.
+- On a phone, the CSV goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
+- **✕** next to a session deletes it permanently.
+
+**Export after every visit.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, your Custom list and your hidden species.
+
+### CSV columns
+| Column | Meaning |
+|---|---|
+| `session_id`, `observer`, `spot` | Which session, who, where |
+| `list_type` | `quick`, `full` or `custom` |
+| `lat`, `lng` | Location when the session started (blank if not allowed) |
+| `session_start`, `session_end` | Session times (UTC) |
+| `taxon` | Bats, Birds, Mammals or Insects |
+| `species` | Latin name |
+| `common_name` | Common name, if known |
+| `name_mode` | Whether the observer viewed `common` or `latin` names |
+| `count` | Always 1: one row per individual |
+| `species_source` | Where the species came from: the list, the other list, `custom` or `new` (added by hand) |
+| `timestamp_utc`, `timestamp_local` | When the tap happened |
+
+Count individuals per species by summing rows, for example with a pivot table.
+
+### Troubleshooting
+- **Update not showing:** the app opens the saved copy first and updates in the background, so reload once or twice (or close and reopen the installed app). If it still looks old, clear the site's cached files, but export first, because clearing all site data also erases your sessions.
+- **"Could not save" message:** storage is full or blocked. Export your data immediately.
+- **Species missing:** check **Edit list** for hidden species, or clear the search box.
+
+---
+
+## For maintainers
+
+### Taxa and data sources
+Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded.
+
+Known data issues (see `CLAUDE.md`): the Mammals CSV contains bats (duplicating the Bats tab), the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
+
+### Spots
+Placeholder BCI spots (Lab Clearing, Trail, Canopy Tower, Dock) are defined in `build_config.py` and end up in `config.json`. Users can add more in the app. Replace the placeholders with real BCI sites.
+
+### Updating the species lists
 Edit `build_config.py` (spots, insect quick-list size) and run:
 
     python build_config.py
 
-This regenerates `config.json` from the `*.csv` files. Bump `CACHE` in `sw.js` after changing data so installed copies refresh.
+This regenerates `config.json` from the `*.csv` files. Do not edit `config.json` by hand. Bump `CACHE` in `sw.js` after changing data or code so installed copies refresh.
 
-## Run
-Serve the folder over HTTP (e.g. `python -m http.server`) and open it in a browser; install as an app from the browser menu.
+### Local data model (browser localStorage, key `bm.v1`)
+- `sessions`: recorded sessions, each with its events.
+- `custom`: species added by hand in Quick/Full sessions.
+- `myList`: the Custom list, by taxon.
+- `hidden`: hidden species, by list type and taxon.
+- `spots`, `observer` and the last-used choices.
+
+### Run locally
+Serve the folder over HTTP (for example `python -m http.server`) and open it in a browser. Service workers need `https` or `localhost`.
+
+### Licence
+See `License.txt`.
