@@ -375,6 +375,7 @@ function renderHome() {
     h('ul', {},
       h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
         b('Restore all'), ' undoes everything; ', b('Done'), ' returns to recording.'),
+      h('li', {}, 'Species you added yourself (all of a Custom list, or hand-added ones in Quick/Full) also show ', b('Delete'), ', which removes them for good. Built-in species can only be hidden.'),
       h('li', {}, 'A species already recorded in this session cannot be hidden. Undo its count first.')),
     h('h3', {}, 'Custom list: import and export'),
     h('ul', {},
@@ -462,6 +463,22 @@ function renderSession(s) {
     else setHidden(tx, name, true);
     save(); drawList(); updateEditUi();
   };
+  // Only the user's own species can be deleted: the whole Custom list, or hand-added species in Quick/Full.
+  const isOwn = (tx, name) => {
+    const lower = name.toLowerCase();
+    if (isCustom) return (db.myList[tx] || []).some(x => x.n.toLowerCase() === lower);
+    return (db.custom[tx] || []).some(x => x.n.toLowerCase() === lower)
+      && !['quick', 'full'].some(t => baseListFor(tx, t).map(norm).some(x => x.n.toLowerCase() === lower));
+  };
+  const deleteSpecies = (tx, name) => {
+    if (countOf(name) > 0) return alert('This species has records in the current session. Undo them (−) before deleting it.');
+    const where = isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)';
+    if (!confirm(`Delete ${name} from ${where}? Past sessions keep their records.`)) return;
+    const store = isCustom ? db.myList : db.custom;
+    store[tx] = (store[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());
+    setHidden(tx, name, false);
+    save(); drawList(); updateEditUi();
+  };
   const restoreAll = () => {
     if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
     delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
@@ -480,7 +497,8 @@ function renderSession(s) {
         const hid = isHidden(view.taxon, it.n);
         return h('div', { class: 'sp edit' + (hid ? ' dim' : '') },
           h('button', { class: 'tap', onclick: () => toggleHide(view.taxon, it.n) },
-            h('span', {}, labelOf(it, mode)), h('b', {}, hid ? 'Hidden' : 'Hide')));
+            h('span', {}, labelOf(it, mode)), h('b', {}, hid ? 'Hidden' : 'Hide')),
+          isOwn(view.taxon, it.n) ? h('button', { class: 'rm', 'aria-label': 'Delete ' + labelOf(it, mode), onclick: () => deleteSpecies(view.taxon, it.n) }, 'Delete') : null);
       }
       const count = h('b', {});
       const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it.n, view.taxon, -1) }, '−');
@@ -534,7 +552,7 @@ function renderSession(s) {
     const n = hiddenTotal();
     editBar.style.display = view.edit ? '' : 'none';
     editBar.replaceChildren(...(view.edit ? [
-      h('small', {}, `Tap a species to hide or unhide it. ${n} hidden.`),
+      h('small', {}, `Tap a species to hide or unhide it. ${n} hidden. Your own species also have Delete.`),
       n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
       h('button', { class: 'link', onclick: () => setEdit(false) }, 'Done')] : []).filter(Boolean));
   };

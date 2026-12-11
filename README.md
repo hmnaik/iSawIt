@@ -62,6 +62,7 @@ Good to know:
 - A species with a count above 0 in the current session cannot be hidden. Undo its records with **−** first.
 - Hiding is remembered separately for Quick, Full and Custom, so hiding a species in Quick does not affect Full.
 - Adding a hidden species again makes it visible.
+- **Delete:** species you added yourself (everything in a Custom list, or hand-added species in Quick/Full, which are shared by both) show a red **Delete** button in Edit mode. It removes them permanently after a confirmation; past sessions keep their records. Built-in species can only be hidden. A species with records in the current session cannot be deleted.
 
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
