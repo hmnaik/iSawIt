@@ -45,6 +45,10 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .sp.dim{opacity:.5;border-style:dashed}
 .editbar{display:flex;gap:14px;align-items:center;padding:6px 12px;background:var(--g2)}
 .editbar small{flex:1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+.dialog{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+.dialog textarea{width:100%;box-sizing:border-box;font-size:16px;margin:8px 0;border:1px solid var(--bd);border-radius:8px;padding:8px}
+.note.err{color:#b00020}
 .listfoot{grid-column:1/-1;text-align:center;padding:4px 0 24px}
 .tap{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:10px 12px;background:none;border:0;font-size:16px;font-weight:600;touch-action:manipulation}
 .tap:active{background:#cfe6da}

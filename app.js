@@ -127,10 +127,8 @@ function buildCsv(sessions) {
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
-async function exportCsv(sessions, label) {
-  const d = new Date();
-  const name = `isawit_${label}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
-  const file = new File([buildCsv(sessions)], name, { type: 'text/csv' });
+async function shareFile(text, name, mime) {
+  const file = new File([text], name, { type: mime || 'text/csv' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: name });
@@ -141,6 +139,111 @@ async function exportCsv(sessions, label) {
   const a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function stampName(prefix) {
+  const d = new Date();
+  return `${prefix}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+}
+function exportCsv(sessions, label) { return shareFile(buildCsv(sessions), stampName(`isawit_${label}`)); }
+
+// ---------- custom list import / export ----------
+const IMPORT_TAXA = ['Bats', 'Birds', 'Mammals', 'Insects'];
+const LIST_HEADER = 'taxon,latin name,common name';
+const LIST_TEMPLATE = LIST_HEADER + '\r\nBirds,Ramphastos sulfuratus,Keel-billed Toucan\r\nBats,Artibeus jamaicensis\r\n';
+
+// Returns { rows: [{line, cells}] }; handles quotes, BOM, CRLF, and , ; or tab separators.
+function parseDelimited(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const firstLine = (text.split(/\r\n|\n|\r/).find(l => l.trim()) || '').replace(/"[^"]*"/g, '');
+  const count = c => firstLine.split(c).length - 1;
+  const delim = count('\t') ? '\t' : (count(';') > count(',') ? ';' : ',');
+  const rows = [];
+  let cells = [], cur = '', q = false, line = 1, rowLine = 1, any = false;
+  const endCell = () => { cells.push(cur.trim()); cur = ''; };
+  const endRow = () => {
+    endCell();
+    if (any || cells.some(c => c)) rows.push({ line: rowLine, cells });
+    cells = []; any = false;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else { if (ch === '\n') line++; cur += ch; }
+    } else if (ch === '"') { q = true; any = true; }
+    else if (ch === delim) endCell();
+    else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      endRow(); line++; rowLine = line;
+    } else cur += ch;
+  }
+  endRow();
+  return rows.filter(r => r.cells.some(c => c));
+}
+
+// Validates everything first. Returns { error } or { items: [{tx, n, c}] }.
+function parseListText(text) {
+  const rows = parseDelimited(text);
+  if (rows.length && /^taxon$/i.test(rows[0].cells[0])) rows.shift();
+  if (!rows.length) return { error: 'No species found. Each line needs: taxon, latin name, common name (optional).' };
+  const items = [];
+  for (const r of rows) {
+    const [t, n, c] = r.cells;
+    const tx = IMPORT_TAXA.find(x => x.toLowerCase() === (t || '').toLowerCase());
+    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${IMPORT_TAXA.join(', ')}. Nothing was imported.` };
+    if (!n) return { error: `Line ${r.line}: latin name is missing. Nothing was imported.` };
+    items.push({ tx, n, c: c || '' });
+  }
+  return { items };
+}
+
+function importListItems(items) {
+  let added = 0, skipped = 0;
+  for (const it of items) {
+    const pool = (db.myList[it.tx] = db.myList[it.tx] || []);
+    const hit = pool.find(x => x.n.toLowerCase() === it.n.toLowerCase());
+    if (hit) { skipped++; if (it.c && !hit.c) hit.c = it.c; }
+    else { pool.push(it.c ? { n: it.n, c: it.c } : { n: it.n }); added++; }
+  }
+  save();
+  return { added, skipped };
+}
+
+function buildListCsv() {
+  const rows = [LIST_HEADER.split(',')];
+  for (const tx of IMPORT_TAXA) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
+  return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+function exportMyList() {
+  if (!IMPORT_TAXA.some(tx => (db.myList[tx] || []).length)) return alert('Your custom list is empty. Nothing to export.');
+  return shareFile(buildListCsv(), stampName('isawit_mylist'));
+}
+
+function openImportDialog(onDone) {
+  const ta = h('textarea', { rows: 8, placeholder: 'Birds, Ramphastos sulfuratus, Keel-billed Toucan\nBats, Artibeus jamaicensis', 'aria-label': 'Paste species list' });
+  const msg = h('p', { class: 'note' });
+  const close = () => ov.remove();
+  const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { ta.value = await f.text(); msg.textContent = `Loaded ${f.name}. Tap Import.`; } catch (err) { msg.textContent = 'Could not read that file.'; }
+  } });
+  const doImport = () => {
+    const r = parseListText(ta.value);
+    if (r.error) { msg.textContent = r.error; msg.className = 'note err'; return; }
+    const { added, skipped } = importListItems(r.items);
+    close(); alert(`Added ${added}, skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
+    onDone && onDone();
+  };
+  const ov = h('div', { class: 'overlay' },
+    h('div', { class: 'dialog' },
+      h('h2', {}, 'Import custom list'),
+      h('p', { class: 'note' }, 'One species per line: taxon, latin name, common name (optional). Taxon must be Bats, Birds, Mammals or Insects.'),
+      file, ta, msg,
+      h('div', { class: 'tools' },
+        h('button', { class: 'primary', onclick: doImport }, 'Import'),
+        h('button', { class: 'link', onclick: close }, 'Cancel'),
+        h('button', { class: 'link', onclick: () => shareFile(LIST_TEMPLATE, 'isawit_list_template.csv') }, 'Download template'))));
+  document.body.append(ov);
 }
 
 // ---------- wake lock (keep screen on during a session) ----------
@@ -188,6 +291,13 @@ function renderHome() {
     h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
     h('label', { class: 'chk' }, listRadioFull, 'Full checklist'),
     h('label', { class: 'chk' }, listRadioCustom, 'Custom list (build your own)'));
+
+  const customRow = h('p', {},
+    h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import custom list'), ' ',
+    h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
+  const syncCustomRow = () => { customRow.style.display = listRadioCustom.checked ? '' : 'none'; };
+  listPicker.addEventListener('change', syncCustomRow);
+  syncCustomRow();
 
   const addSpot = () => {
     const name = (prompt('New spot name:') || '').trim();
@@ -266,6 +376,11 @@ function renderHome() {
       h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
         b('Restore all'), ' undoes everything; ', b('Done'), ' returns to recording.'),
       h('li', {}, 'A species already recorded in this session cannot be hidden. Undo its count first.')),
+    h('h3', {}, 'Custom list: import and export'),
+    h('ul', {},
+      h('li', {}, b('Import list'), ' (start screen with Custom selected, or the bottom of a Custom list) takes a file or pasted text, one species per line: ',
+        b('taxon, latin name, common name'), ' (common name optional; taxon is Bats, Birds, Mammals or Insects). If any line is wrong, nothing is imported and the message names the line.'),
+      h('li', {}, b('Export my list'), ' saves the same format, to back up or share with other devices.')),
     h('h3', {}, 'When you finish'),
     h('ol', {},
       h('li', {}, 'Tap ', b('End'), ' and confirm.'),
@@ -284,6 +399,7 @@ function renderHome() {
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot')),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species list'), listPicker),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
+      customRow,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
       guide,
       h('h2', {}, 'Finished sessions'),
@@ -382,7 +498,9 @@ function renderSession(s) {
     if (!view.edit) {
       const n = hiddenTotal();
       nodes.push(h('div', { class: 'listfoot' },
-        h('button', { class: 'link', onclick: () => setEdit(true) }, n ? `Edit list · ${n} hidden` : 'Edit list')));
+        h('button', { class: 'link', onclick: () => setEdit(true) }, n ? `Edit list · ${n} hidden` : 'Edit list'),
+        isCustom ? [' ', h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import list'), ' ',
+          h('button', { class: 'link', onclick: exportMyList }, 'Export my list')] : null));
     }
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);

@@ -45,6 +45,13 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - The species is counted once straight away. Tap it later for more.
 - In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
 
+### Importing and exporting your Custom list
+Use **Import custom list** on the start screen (with Custom selected) or **Import list** at the bottom of a Custom session list. Choose a CSV/TXT file or paste text. **Download template** gives an example.
+- One species per line: `taxon, latin name, common name`. The common name is optional. Taxon must be Bats, Birds, Mammals or Insects (any capitalisation). A header row is skipped. Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+- If any line is invalid, nothing is imported and the message names the first bad line.
+- Species already in your list (same Latin name) are skipped, a missing common name is filled in, and a summary shows "Added N, skipped M duplicates".
+- **Export my list** writes the same format, to back up the list or share it with other devices.
+
 ### Hiding species you don't need (Edit list)
 Long lists get unwieldy. You can hide species without deleting anything.
 1. Scroll to the bottom of the list and tap **Edit list**. If something is already hidden, it reads **Edit list · N hidden**.

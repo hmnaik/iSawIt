@@ -7,7 +7,7 @@ Static PWA (index.html, app.js, sw.js, manifest.json) for logging BCI (Panama) s
 
 ## Status (2026-12-10)
 Working and browser-tested by the user, online and offline (still no node here; headless Chrome can be used to check that the page renders).
-Features: BCI data, Common/Latin name option, Insects Quick = 50 test, 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"), "Edit list" mode (footer link under the add button) to hide/unhide species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all", in-app "How to use" guide on the start screen (`guide` in `renderHome`). Reordering deliberately dropped.
+Features: BCI data, Common/Latin name option, Insects Quick = 50 test, 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"), "Edit list" mode (footer link under the add button) to hide/unhide species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all", in-app "How to use" guide on the start screen (`guide` in `renderHome`). Reordering deliberately dropped. Custom list Import/Export (2026-12-11, implemented; parser tested in headless Chrome, phone file picker NOT yet tested by user): `parseListText`, `openImportDialog`, `exportMyList` in app.js.
 Offline: `sw.js` caches the shell per file; `icon-192.png`/`icon-512.png` were generated from `icon.svg` (a missing file used to abort SW install). Keep every file listed in `SHELL` present.
 User docs live in README.md and the in-app guide: update both when behaviour changes.
 Open items:
