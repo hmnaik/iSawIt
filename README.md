@@ -107,7 +107,7 @@ Known data issues (see `CLAUDE.md`): the Mammals CSV contains bats (duplicating 
 There are no default spots. Users add their own with **+ Add spot** in the app (they are remembered on the device). `build_config.py` has a `SPOTS` list (empty) if you want to ship a preset list.
 
 ### Updating the species lists
-Edit `build_config.py` (insect quick-list size, optional preset spots) and run:
+Edit `build_config.py` (groups in `FILES`, `QUICK_LIMIT`, optional preset spots) and run:
 
     python build_config.py
 
@@ -117,7 +117,7 @@ This regenerates `config.json` from the `*.csv` files. Do not edit `config.json`
 The app is plain files with no server, so you can build your own copy for any region (Kenya, Costa Rica, your local park) without touching the code. You need Python 3 and somewhere to host static files.
 
 1. **Get a copy.** Fork or download this repository.
-2. **Replace the species files.** Delete the four BCI `*.csv` files and add your own. Keep the four name starts (`Bats*.csv`, `Birds*.csv`, `Mammals*.csv`, `Insects*.csv`), for example `Birds of Kenya.csv`. Each file needs a header row with exactly these columns:
+2. **Replace the species files.** Delete the four BCI `*.csv` files and add your own, one per group (tab), for example `Birds of Kenya.csv`. Each file needs a header row with exactly these columns:
 
        ScientificName,CommonName
        Lophotis ruficrista,Red-crested Korhaan
@@ -126,14 +126,15 @@ The app is plain files with no server, so you can build your own copy for any re
    - `ScientificName` is what gets recorded in the CSV export. Use two words (genus species). Names with three or more words, such as subspecies, are skipped. Duplicates are skipped.
    - `CommonName` is optional. Leave it empty and the app shows the scientific name.
    - Save as UTF-8. Extra columns are ignored.
-   - Every one of the four files must exist. If you have nothing for a group, use a file with only the header row. It will show as an empty tab.
+   - Every group you list in step 4 needs a matching file.
 3. **Optional files.** Replace `common_names_extra.csv` (same two columns) with your own fill-in common names, or empty it down to the header. The `TYPOS` line in `build_config.py` fixes one BCI spelling and is harmless to leave.
-4. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset locations in `SPOTS` if you want them; otherwise users add their own.
-5. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.
-6. **Quick list.** *Quick* and *Full* are the same for Bats, Birds and Mammals. For Insects, Quick is the first `INSECT_QUICK` species (default 50, alphabetical) and Full is all of them. Change `INSECT_QUICK` in `build_config.py` if you want a different size.
-7. **Test locally.** Run `python -m http.server` in the folder and open `http://localhost:8000`.
-8. **Publish.** Upload the whole folder to any static host over `https` (GitHub Pages, Netlify and similar). Do not leave out any file listed in `SHELL` in `sw.js`. Each site keeps its own data, so your version does not share anything with other copies.
-9. **After later changes**, rebuild and bump `CACHE` in `sw.js`, as above.
+4. **Choose your groups.** In `build_config.py`, edit `FILES`, which maps each tab name to a filename pattern. For example `{"Birds": "Birds*.csv", "Reptiles": "Reptiles*.csv"}` gives two tabs. Add, remove or rename groups freely. No other code changes are needed. The Custom list import accepts the same group names.
+5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset locations in `SPOTS` if you want them; otherwise users add their own.
+6. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.
+7. **Quick list.** By default *Quick* and *Full* are the same list. To give a group a shorter Quick list, set `QUICK_LIMIT` in `build_config.py`, for example `{"Insects": 50}` (the first 50 alphabetically; Full is all of them). Use `{}` for none.
+8. **Test locally.** Run `python -m http.server` in the folder and open `http://localhost:8000`.
+9. **Publish.** Upload the whole folder to any static host over `https` (GitHub Pages, Netlify and similar). Do not leave out any file listed in `SHELL` in `sw.js`. Each site keeps its own data, so your version does not share anything with other copies.
+10. **After later changes**, rebuild and bump `CACHE` in `sw.js`, as above.
 
 Want just a personal list without rebuilding? Use the **Custom** list in the app and **Import custom list** instead.
 

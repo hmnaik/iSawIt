@@ -147,9 +147,16 @@ function stampName(prefix) {
 function exportCsv(sessions, label) { return shareFile(buildCsv(sessions), stampName(`isawit_${label}`)); }
 
 // ---------- custom list import / export ----------
-const IMPORT_TAXA = ['Bats', 'Birds', 'Mammals', 'Insects'];
+// Group (tab) names come from config.json, so a region can add or drop groups without code changes.
+const groupNames = () => [...new Set([...Object.keys(cfg.taxa || {}), ...Object.keys(cfg.taxaFull || {})])];
+const joinOr = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a.join('');
+// Groups to export: the configured ones, plus any group that only exists in the user's own custom list.
+const exportGroups = () => [...new Set([...groupNames(), ...Object.keys(db.myList)])];
 const LIST_HEADER = 'taxon,latin name,common name';
-const LIST_TEMPLATE = LIST_HEADER + '\r\nBirds,Ramphastos sulfuratus,Keel-billed Toucan\r\nBats,Artibeus jamaicensis\r\n';
+const listTemplate = () => {
+  const g = groupNames();
+  return LIST_HEADER + `\r\n${g[0] || 'Group'},Genus species,Common name (optional)\r\n${g[1] || g[0] || 'Group'},Genus species\r\n`;
+};
 
 // Returns { rows: [{line, cells}] }; handles quotes, BOM, CRLF, and , ; or tab separators.
 function parseDelimited(text) {
@@ -189,8 +196,8 @@ function parseListText(text) {
   const items = [];
   for (const r of rows) {
     const [t, n, c] = r.cells;
-    const tx = IMPORT_TAXA.find(x => x.toLowerCase() === (t || '').toLowerCase());
-    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${IMPORT_TAXA.join(', ')}. Nothing was imported.` };
+    const tx = groupNames().find(x => x.toLowerCase() === (t || '').toLowerCase());
+    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${groupNames().join(', ')}. Nothing was imported.` };
     if (!n) return { error: `Line ${r.line}: latin name is missing. Nothing was imported.` };
     items.push({ tx, n, c: c || '' });
   }
@@ -211,16 +218,17 @@ function importListItems(items) {
 
 function buildListCsv() {
   const rows = [LIST_HEADER.split(',')];
-  for (const tx of IMPORT_TAXA) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
+  for (const tx of exportGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
   return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
-  if (!IMPORT_TAXA.some(tx => (db.myList[tx] || []).length)) return alert('Your custom list is empty. Nothing to export.');
+  if (!exportGroups().some(tx => (db.myList[tx] || []).length)) return alert('Your custom list is empty. Nothing to export.');
   return shareFile(buildListCsv(), stampName('isawit_mylist'));
 }
 
 function openImportDialog(onDone) {
-  const ta = h('textarea', { rows: 8, placeholder: 'Birds, Ramphastos sulfuratus, Keel-billed Toucan\nBats, Artibeus jamaicensis', 'aria-label': 'Paste species list' });
+  const g = groupNames();
+  const ta = h('textarea', { rows: 8, placeholder: `${g[0] || 'Group'}, Genus species, Common name\n${g[1] || g[0] || 'Group'}, Genus species`, 'aria-label': 'Paste species list' });
   const msg = h('p', { class: 'note' });
   const close = () => ov.remove();
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
@@ -237,12 +245,12 @@ function openImportDialog(onDone) {
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
       h('h2', {}, 'Import custom list'),
-      h('p', { class: 'note' }, 'One species per line: taxon, latin name, common name (optional). Taxon must be Bats, Birds, Mammals or Insects.'),
+      h('p', { class: 'note' }, 'One species per line: taxon, latin name, common name (optional). Taxon must be ' + joinOr(g) + '.'),
       file, ta, msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
         h('button', { class: 'link', onclick: close }, 'Cancel'),
-        h('button', { class: 'link', onclick: () => shareFile(LIST_TEMPLATE, 'isawit_list_template.csv') }, 'Download template'))));
+        h('button', { class: 'link', onclick: () => shareFile(listTemplate(), 'isawit_list_template.csv') }, 'Download template'))));
   document.body.append(ov);
 }
 
@@ -367,7 +375,7 @@ function renderHome() {
       h('li', {}, 'Tap ', b('Start session'), '. Allow location if asked.')),
     h('h3', {}, 'In the field'),
     h('ul', {},
-      h('li', {}, 'Pick a tab (Bats, Birds, Mammals, Insects) and ', b('tap a species once per individual'), '.'),
+      h('li', {}, 'Pick a tab (' + groupNames().join(', ') + ') and ', b('tap a species once per individual'), '.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
       h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
@@ -380,7 +388,7 @@ function renderHome() {
     h('h3', {}, 'Custom list: import and export'),
     h('ul', {},
       h('li', {}, b('Import list'), ' (start screen with Custom selected, or the bottom of a Custom list) takes a file or pasted text, one species per line: ',
-        b('taxon, latin name, common name'), ' (common name optional; taxon is Bats, Birds, Mammals or Insects). If any line is wrong, nothing is imported and the message names the line.'),
+        b('taxon, latin name, common name'), ' (common name optional; taxon is ' + joinOr(groupNames()) + '). If any line is wrong, nothing is imported and the message names the line.'),
       h('li', {}, b('Export my list'), ' saves the same format, to back up or share with other devices.')),
     h('h3', {}, 'When you finish'),
     h('ol', {},
