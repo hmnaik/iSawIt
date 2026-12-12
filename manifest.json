@@ -1,5 +1,5 @@
 {
-  "name": "iSawIt - BCI",
+  "name": "iSawIt",
   "short_name": "iSawIt",
   "description": "Tap-to-record species observations with timestamps. Works offline.",
   "start_url": "./",

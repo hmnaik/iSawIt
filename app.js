@@ -4,7 +4,7 @@
 const KEY = 'bm.v1';
 const root = document.getElementById('app');
 
-let cfg = { title: 'iSawIt - BCI', spots: [], taxa: {}, taxaFull: {} };
+let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {} };
 let db = loadDb();
 let view = { taxon: null, q: '', seenOnly: false, edit: false };
 let timerId = null;
@@ -360,9 +360,9 @@ function renderHome() {
     h('summary', {}, 'How to use iSawIt'),
     h('h3', {}, 'Before you go'),
     h('ol', {},
-      h('li', {}, 'Enter your name and pick your spot (', b('+ Add spot'), ' if it is missing).'),
+      h('li', {}, 'Enter your name and pick your spot (', b('+ Add spot'), ' to create it).'),
       h('li', {}, 'Choose a species list: ', b('Quick'), ' (short list of common species), ', b('Full checklist'),
-        ' (every species in the BCI checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
+        ' (every species in the Panama (BCI) example checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
       h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV always records the Latin name.'),
       h('li', {}, 'Tap ', b('Start session'), '. Allow location if asked.')),
     h('h3', {}, 'In the field'),
@@ -393,7 +393,7 @@ function renderHome() {
       h('li', {}, 'The screen stays on during a session.')));
 
   root.replaceChildren(
-    h('header', {}, h('h1', {}, cfg.title || 'iSawIt - BCI')),
+    h('header', {}, h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
@@ -593,7 +593,7 @@ async function boot() {
   } catch (e) {
     try { const r = await fetch('config.json'); if (r.ok) cfg = Object.assign(cfg, await r.json()); } catch (e2) {}
   }
-  document.title = cfg.title || 'iSawIt - BCI';
+  document.title = cfg.title || 'iSawIt';
   render();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

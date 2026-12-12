@@ -104,10 +104,10 @@ Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (th
 Known data issues (see `CLAUDE.md`): the Mammals CSV contains bats (duplicating the Bats tab), the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
 
 ### Spots
-Placeholder BCI spots (Lab Clearing, Trail, Canopy Tower, Dock) are defined in `build_config.py` and end up in `config.json`. Users can add more in the app. Replace the placeholders with real BCI sites.
+There are no default spots. Users add their own with **+ Add spot** in the app (they are remembered on the device). `build_config.py` has a `SPOTS` list (empty) if you want to ship a preset list.
 
 ### Updating the species lists
-Edit `build_config.py` (spots, insect quick-list size) and run:
+Edit `build_config.py` (insect quick-list size, optional preset spots) and run:
 
     python build_config.py
 
