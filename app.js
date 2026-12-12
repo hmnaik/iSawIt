@@ -450,7 +450,9 @@ function renderSession(s) {
   const isCustom = s.listType === 'custom';
   const hiddenOf = tx => ((db.hidden[s.listType] || {})[tx] || []);
   const isHidden = (tx, name) => hiddenOf(tx).some(x => x.toLowerCase() === name.toLowerCase());
-  const hiddenTotal = () => Object.values(db.hidden[s.listType] || {}).reduce((n, a) => n + a.length, 0);
+  // Count only species that still exist in this list (ignores stale entries left by a deleted species).
+  const hiddenTotal = () => Object.entries(db.hidden[s.listType] || {}).reduce((n, [tx, names]) =>
+    n + names.filter(nm => (data[tx] || []).some(x => x.n.toLowerCase() === nm.toLowerCase())).length, 0);
   const setHidden = (tx, name, hide) => {
     const store = (db.hidden[s.listType] = db.hidden[s.listType] || {});
     const rest = (store[tx] || []).filter(x => x.toLowerCase() !== name.toLowerCase());
@@ -476,7 +478,14 @@ function renderSession(s) {
     if (!confirm(`Delete ${name} from ${where}? Past sessions keep their records.`)) return;
     const store = isCustom ? db.myList : db.custom;
     store[tx] = (store[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());
-    setHidden(tx, name, false);
+    data[tx] = (data[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());   // 'data' was built at render time; drop it so it vanishes now
+    // db.custom is shared by Quick and Full, but hidden flags are per list type: clear both so no stale 'hidden' remains.
+    for (const t of (isCustom ? ['custom'] : ['quick', 'full'])) {
+      const hs = db.hidden[t] && db.hidden[t][tx];
+      if (!hs) continue;
+      db.hidden[t][tx] = hs.filter(x => x.toLowerCase() !== name.toLowerCase());
+      if (!db.hidden[t][tx].length) delete db.hidden[t][tx];
+    }
     save(); drawList(); updateEditUi();
   };
   const restoreAll = () => {
