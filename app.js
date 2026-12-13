@@ -4,7 +4,7 @@
 const KEY = 'bm.v1';
 const root = document.getElementById('app');
 
-let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {} };
+let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {}, extraGroups: [] };
 let db = loadDb();
 let view = { taxon: null, q: '', seenOnly: false, edit: false };
 let timerId = null;
@@ -74,7 +74,8 @@ function speciesByTaxon(listType, mode) {
   const taxa = new Set([...Object.keys(cfg.taxa || {}), ...Object.keys(cfg.taxaFull || {})]);
   if (listType === 'custom') {
     // Custom list: only what the user has entered (db.myList); never mixed with Quick/Full.
-    for (const tx of new Set([...taxa, ...Object.keys(db.myList)])) {
+    // A group shows as a tab only while it holds at least one species.
+    for (const tx of customGroups()) {
       out[tx] = (db.myList[tx] || []).map(norm).sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
     }
     return out;
@@ -148,14 +149,22 @@ function exportCsv(sessions, label) { return shareFile(buildCsv(sessions), stamp
 
 // ---------- custom list import / export ----------
 // Group (tab) names come from config.json, so a region can add or drop groups without code changes.
+// groupNames: groups that have built-in species data (tabs in Quick/Full).
+// allowedGroups: those plus cfg.extraGroups = every name the Custom list import accepts.
 const groupNames = () => [...new Set([...Object.keys(cfg.taxa || {}), ...Object.keys(cfg.taxaFull || {})])];
+const allowedGroups = () => [...new Set([...groupNames(), ...(cfg.extraGroups || [])])];
 const joinOr = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a.join('');
-// Groups to export: the configured ones, plus any group that only exists in the user's own custom list.
-const exportGroups = () => [...new Set([...groupNames(), ...Object.keys(db.myList)])];
+// Orders group names like allowedGroups(); anything unknown goes last.
+const sortGroups = names => {
+  const order = allowedGroups(), pos = x => { const k = order.indexOf(x); return k < 0 ? order.length : k; };
+  return [...names].sort((a, b) => pos(a) - pos(b));
+};
+// Custom list groups that actually hold species (a group with no species has no tab).
+const customGroups = () => sortGroups(Object.keys(db.myList).filter(k => (db.myList[k] || []).length));
 const LIST_HEADER = 'taxon,latin name,common name';
 const listTemplate = () => {
-  const g = groupNames();
-  return LIST_HEADER + `\r\n${g[0] || 'Group'},Genus species,Common name (optional)\r\n${g[1] || g[0] || 'Group'},Genus species\r\n`;
+  const g = allowedGroups();
+  return LIST_HEADER + '\r\n' + (g.length ? g : ['Group']).map((x, i) => `${x},Genus species${i ? '' : ',Common name (optional)'}`).join('\r\n') + '\r\n';
 };
 
 // Returns { rows: [{line, cells}] }; handles quotes, BOM, CRLF, and , ; or tab separators.
@@ -196,8 +205,8 @@ function parseListText(text) {
   const items = [];
   for (const r of rows) {
     const [t, n, c] = r.cells;
-    const tx = groupNames().find(x => x.toLowerCase() === (t || '').toLowerCase());
-    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${groupNames().join(', ')}. Nothing was imported.` };
+    const tx = allowedGroups().find(x => x.toLowerCase() === (t || '').toLowerCase());
+    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${allowedGroups().join(', ')}. Nothing was imported.` };
     if (!n) return { error: `Line ${r.line}: latin name is missing. Nothing was imported.` };
     items.push({ tx, n, c: c || '' });
   }
@@ -218,16 +227,16 @@ function importListItems(items) {
 
 function buildListCsv() {
   const rows = [LIST_HEADER.split(',')];
-  for (const tx of exportGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
+  for (const tx of customGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
   return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
-  if (!exportGroups().some(tx => (db.myList[tx] || []).length)) return alert('Your custom list is empty. Nothing to export.');
+  if (!customGroups().length) return alert('Your custom list is empty. Nothing to export.');
   return shareFile(buildListCsv(), stampName('isawit_mylist'));
 }
 
 function openImportDialog(onDone) {
-  const g = groupNames();
+  const g = allowedGroups();
   const ta = h('textarea', { rows: 8, placeholder: `${g[0] || 'Group'}, Genus species, Common name\n${g[1] || g[0] || 'Group'}, Genus species`, 'aria-label': 'Paste species list' });
   const msg = h('p', { class: 'note' });
   const close = () => ov.remove();
@@ -375,7 +384,7 @@ function renderHome() {
       h('li', {}, 'Tap ', b('Start session'), '. Allow location if asked.')),
     h('h3', {}, 'In the field'),
     h('ul', {},
-      h('li', {}, 'Pick a tab (' + groupNames().join(', ') + ') and ', b('tap a species once per individual'), '.'),
+      h('li', {}, 'Pick a group tab (the built-in lists have ' + joinOr(groupNames()) + '; a Custom list shows only the groups you have filled) and ', b('tap a species once per individual'), '.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
       h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
@@ -388,7 +397,7 @@ function renderHome() {
     h('h3', {}, 'Custom list: import and export'),
     h('ul', {},
       h('li', {}, b('Import list'), ' (start screen with Custom selected, or the bottom of a Custom list) takes a file or pasted text, one species per line: ',
-        b('taxon, latin name, common name'), ' (common name optional; taxon is ' + joinOr(groupNames()) + '). If any line is wrong, nothing is imported and the message names the line.'),
+        b('taxon, latin name, common name'), ' (common name optional; taxon is ' + joinOr(allowedGroups()) + '). A group tab appears once it has a species and disappears when you delete its last one. If any line is wrong, nothing is imported and the message names the line.'),
       h('li', {}, b('Export my list'), ' saves the same format, to back up or share with other devices.')),
     h('h3', {}, 'When you finish'),
     h('ol', {},
@@ -486,6 +495,7 @@ function renderSession(s) {
     if (!confirm(`Delete ${name} from ${where}? Past sessions keep their records.`)) return;
     const store = isCustom ? db.myList : db.custom;
     store[tx] = (store[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());
+    if (isCustom && !store[tx].length) delete store[tx];   // an empty Custom group loses its tab
     data[tx] = (data[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());   // 'data' was built at render time; drop it so it vanishes now
     // db.custom is shared by Quick and Full, but hidden flags are per list type: clear both so no stale 'hidden' remains.
     for (const t of (isCustom ? ['custom'] : ['quick', 'full'])) {
@@ -494,7 +504,9 @@ function renderSession(s) {
       db.hidden[t][tx] = hs.filter(x => x.toLowerCase() !== name.toLowerCase());
       if (!db.hidden[t][tx].length) delete db.hidden[t][tx];
     }
-    save(); drawList(); updateEditUi();
+    save();
+    if (isCustom && !store[tx]) { if (!customGroups().length) view.edit = false; return render(); }
+    drawList(); updateEditUi();
   };
   const restoreAll = () => {
     if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
@@ -504,6 +516,13 @@ function renderSession(s) {
   const list = h('div', { id: 'list' });
   const drawList = () => {
     for (const k of Object.keys(cards)) delete cards[k];
+    if (isCustom && !taxa.length) {
+      list.replaceChildren(
+        h('p', { class: 'empty' }, 'Your custom list is empty. Group tabs appear when you add species.'),
+        h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species to my list'),
+        h('div', { class: 'listfoot' }, h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import list')));
+      return;
+    }
     const q = view.q.trim().toLowerCase();
     const items = (data[view.taxon] || []).filter(it =>
       (view.edit || !isHidden(view.taxon, it.n)) &&
@@ -542,9 +561,16 @@ function renderSession(s) {
   };
 
   const addSpecies = () => {
-    const name = (prompt(`New ${view.taxon} species name (counted once):`, view.q.trim()) || '').trim();
+    let tx = view.taxon;
+    if (!tx) {   // Custom list with no groups yet: ask which group the species belongs to
+      const g = allowedGroups();
+      const ans = (prompt(`Which group? ${g.join(', ')}`) || '').trim();
+      if (!ans) return;
+      tx = g.find(x => x.toLowerCase() === ans.toLowerCase());
+      if (!tx) return alert(`"${ans}" is not a known group. Use one of: ${g.join(', ')}.`);
+    }
+    const name = (prompt(`New ${tx} species name (counted once):`, view.q.trim()) || '').trim();
     if (!name) return;
-    const tx = view.taxon;
     let finalName;
     if (isCustom) {
       const common = (prompt('Common name (optional):') || '').trim();
@@ -559,7 +585,7 @@ function renderSession(s) {
     }
     if (isHidden(tx, finalName)) setHidden(tx, finalName, false);
     s.events.push({ t: new Date().toISOString(), sp: finalName, tx });
-    save(); view.q = ''; render();
+    save(); view.q = ''; view.taxon = tx; render();
   };
 
   const setEdit = on => { view.edit = on; render(); };

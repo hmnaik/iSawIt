@@ -14,5 +14,5 @@ Open items:
 - Real insect Quick list (currently first 50 = all Achilidae).
 - Mammals CSV contains bats (duplicates Bats tab) -> consider filtering.
 - Birds CSV has a beetle (*Ceraspis squamulifera*) and Nasua nasua (BCI has N. narica) -> check source.
-- Generic app (2026-12-12): name is plain "iSawIt"; no default spots (`SPOTS = []`); Panama/BCI data kept as example. Groups (tabs) are generic: `FILES` and `QUICK_LIMIT` in build_config.py, and app.js reads group names from config via `groupNames()` (import, export, template, guide text). README has a "Make your own version" section.
+- Generic app (2026-12-12): name is plain "iSawIt"; no default spots (`SPOTS = []`); Panama/BCI data kept as example. Groups (tabs) are generic: `FILES`, `EXTRA_GROUPS` (names Custom import accepts) and `QUICK_LIMIT` in build_config.py. Custom shows only groups that hold species, and app.js reads group names from config via `groupNames()` (import, export, template, guide text). README has a "Make your own version" section.
 - If changes aren't visible: service worker cache (stale-while-revalidate, so reload twice); bump CACHE in sw.js, hard refresh / unregister SW.
