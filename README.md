@@ -25,7 +25,7 @@ On the start screen, fill in:
 | **Species list** | Which species you will see (see below). |
 | **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV always records the Latin name, plus the common name when known. |
 
-Tap **Start session**. If you allow location access, the session's coordinates are saved too. The screen stays on while a session is running.
+Tap **Start session**. Allow location access (precise, if your phone asks) so that every sighting gets its own GPS position. The screen and GPS stay on while a session is running.
 
 ### Choosing a species list
 - **Quick list:** a short list of common species for each group. Note: the Insects Quick list currently holds only 50 species, as a test.
@@ -37,7 +37,15 @@ Tap **Start session**. If you allow location access, the session's coordinates a
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
-- The header shows individuals, species and elapsed time.
+- The header shows individuals, species, elapsed time and GPS status.
+
+### GPS positions
+Each tap saves where **you** are standing at that moment (not where the animal is).
+- **`GPS ±6 m`**: working; the number is the phone's own error estimate. Expect larger errors under dense canopy.
+- **`GPS searching…`**: no position from the last 10 seconds. Taps still count. The last known position is saved, and replaced if a new one arrives within 30 seconds. If there has been none yet, the coordinates stay blank.
+- **`GPS off`**: location is blocked or unavailable. Allow it in the phone or browser settings.
+- GPS pauses when the phone is locked or another app is in front, and restarts when you return. Wait for `GPS ±…` before tapping.
+- Continuous GPS and the always-on screen use battery. Lock the phone during long breaks.
 
 ### Adding a species that isn't listed
 Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
@@ -78,7 +86,7 @@ Good to know:
 |---|---|
 | `session_id`, `observer`, `spot` | Which session, who, where |
 | `list_type` | `quick`, `full` or `custom` |
-| `lat`, `lng` | Location when the session started (blank if not allowed) |
+| `lat`, `lng` | Your position at that tap (blank if there was none, and for sessions recorded before this feature) |
 | `session_start`, `session_end` | Session times (UTC) |
 | `taxon` | Group name, for example Bats, Birds, Mammals, Insects or Plants |
 | `species` | Latin name |
@@ -87,6 +95,9 @@ Good to know:
 | `count` | Always 1: one row per individual |
 | `species_source` | Where the species came from: the list, the other list, `custom` or `new` (added by hand) |
 | `timestamp_utc`, `timestamp_local` | When the tap happened |
+| `accuracy_m` | The phone's estimated position error, in metres |
+| `gps_age_s` | Seconds between the position and the tap. Large values mean an old position: filter them out if you need accuracy |
+| `session_lat`, `session_lng` | Position at the start of the session (blank if none within the first minute) |
 
 Count individuals per species by summing rows, for example with a pivot table.
 

@@ -103,6 +103,7 @@ function knownSpecies(tx, name) {
 
 // ---------- export ----------
 function csvCell(v) {
+  if (typeof v === 'number') return String(v);      // keep negative coordinates numeric
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;          // avoid spreadsheet formula injection
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -117,13 +118,15 @@ function speciesSource(tx, name, listType) {
 }
 function buildCsv(sessions) {
   const head = ['session_id', 'observer', 'spot', 'list_type', 'lat', 'lng', 'session_start', 'session_end',
-    'taxon', 'species', 'common_name', 'name_mode', 'count', 'species_source', 'timestamp_utc', 'timestamp_local'];
+    'taxon', 'species', 'common_name', 'name_mode', 'count', 'species_source', 'timestamp_utc', 'timestamp_local',
+    'accuracy_m', 'gps_age_s', 'session_lat', 'session_lng'];
   const rows = [head];
   for (const s of sessions) {
     const listType = s.listType || 'quick';
     for (const e of s.events) {
-      rows.push([s.id, s.observer, s.spot, listType, s.lat ?? '', s.lng ?? '', s.start, s.end || '', e.tx, e.sp, (knownSpecies(e.tx, e.sp) || {}).c || '', s.nameMode || 'latin', 1,
-        speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t)]);
+      rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, (knownSpecies(e.tx, e.sp) || {}).c || '', s.nameMode || 'latin', 1,
+        speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
+        e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '']);
     }
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -274,8 +277,75 @@ async function lockScreen() {
 }
 function unlockScreen() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && db.active) lockScreen();
+  const s = activeSession();
+  if (!s) return;
+  if (document.visibilityState === 'visible') { lockScreen(); gpsPause(); gpsStart(s); }
+  else { gpsPause(); if (gps.fix) { s.lastFix = gps.fix; save(); } }
 });
+
+// ---------- GPS (runs during a session; every tap gets its own position) ----------
+// A fix is {lat, lng, acc (m), at (ms)}. An event stores lat, lng, acc and age (seconds between fix and tap).
+const GPS_FRESH = 10000;   // a fix this recent is used as is
+const GPS_WAIT = 30000;    // otherwise the first fix arriving this soon after the tap replaces the placeholder
+const gps = { watch: null, fix: null, denied: false, asking: false, waiting: [] };
+
+function stampEvent(e, fix) {
+  e.lat = fix.lat; e.lng = fix.lng; e.acc = fix.acc;
+  e.age = Math.round(Math.abs(fix.at - new Date(e.t)) / 1000);
+}
+function newEvent(sp, tx) {
+  const e = { t: new Date().toISOString(), sp, tx };
+  if (gps.fix) stampEvent(e, gps.fix);
+  if (!gps.fix || Date.now() - gps.fix.at > GPS_FRESH) gps.waiting.push(e);
+  return e;
+}
+function onFix(pos) {
+  const s = activeSession();
+  if (!s) return;
+  const now = Date.now(), c = pos.coords;
+  // Some browsers report a bogus timestamp: use the arrival time if it is in the future or over a day old.
+  const at = (pos.timestamp > now || !(pos.timestamp > now - 864e5)) ? now : pos.timestamp;
+  if (gps.fix && at < gps.fix.at) return;
+  gps.denied = false;
+  gps.fix = { lat: +c.latitude.toFixed(6), lng: +c.longitude.toFixed(6), acc: Math.round(c.accuracy), at };
+  let changed = false;
+  if (s.lat == null && Math.abs(at - new Date(s.start)) <= 60000) { s.lat = gps.fix.lat; s.lng = gps.fix.lng; changed = true; }
+  gps.waiting = gps.waiting.filter(e => {
+    const diff = at - new Date(e.t);
+    if (diff < -GPS_FRESH) return true;                       // fix is older than the tap: keep waiting
+    if (diff <= GPS_WAIT) { stampEvent(e, gps.fix); changed = true; }
+    return false;
+  });
+  if (changed) save();
+}
+function onGpsError(err) { if (err && err.code === 1) gps.denied = true; }
+function gpsStart(s) {
+  if (gps.watch !== null || !navigator.geolocation) return;
+  gps.fix = gps.fix || s.lastFix || null;   // survives a page reload during a session
+  gps.denied = false; gps.asking = false;
+  try { gps.watch = navigator.geolocation.watchPosition(onFix, onGpsError, { enableHighAccuracy: true, maximumAge: 0 }); } catch (e) {}
+}
+function gpsPause() {
+  if (gps.watch !== null) navigator.geolocation.clearWatch(gps.watch);
+  gps.watch = null;
+}
+function gpsStop() { gpsPause(); gps.fix = null; gps.waiting = []; }
+// Called every second. Some phones stop reporting while you stand still, so ask again when the fix gets old.
+function gpsTick() {
+  if (gps.watch === null || gps.denied || gps.asking || !gps.fix || Date.now() - gps.fix.at <= GPS_FRESH) return;
+  gps.asking = true;
+  navigator.geolocation.getCurrentPosition(
+    p => { gps.asking = false; onFix(p); },
+    e => { gps.asking = false; onGpsError(e); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_WAIT });
+}
+function gpsLabel() {
+  if (!navigator.geolocation || gps.denied) return 'GPS off';
+  if (!gps.fix) return 'GPS searching…';
+  const age = Date.now() - gps.fix.at;
+  return age <= GPS_FRESH ? `GPS ±${gps.fix.acc} m` : `GPS searching… (last ${fmtAge(age)} ago)`;
+}
+function fmtAge(ms) { const sec = Math.round(ms / 1000); return sec < 60 ? `${sec} s` : `${Math.round(sec / 60)} min`; }
 
 // ---------- views ----------
 function render() {
@@ -287,6 +357,7 @@ function render() {
 
 function renderHome() {
   unlockScreen();
+  gpsStop();
   const obs = h('input', { type: 'text', placeholder: 'Your name', autocomplete: 'name', value: db.observer || '' });
   const spotSel = h('select', {},
     h('option', { value: '' }, 'Select spot…'),
@@ -337,13 +408,6 @@ function renderHome() {
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     save();
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-    try {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          pos => { s.lat = pos.coords.latitude; s.lng = pos.coords.longitude; save(); },
-          () => {}, { timeout: 8000, maximumAge: 60000 });
-      }
-    } catch (e) {}
     view.q = ''; view.seenOnly = false; view.edit = false;
     render();
   };
@@ -381,10 +445,12 @@ function renderHome() {
       h('li', {}, 'Choose a species list: ', b('Quick'), ' (short list of common species), ', b('Full checklist'),
         ' (every species in the Panama (BCI) example checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
       h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV always records the Latin name.'),
-      h('li', {}, 'Tap ', b('Start session'), '. Allow location if asked.')),
+      h('li', {}, 'Tap ', b('Start session'), '. Allow location (precise) if asked, so every tap gets its own GPS position.')),
     h('h3', {}, 'In the field'),
     h('ul', {},
       h('li', {}, 'Pick a group tab (the built-in lists have ' + joinOr(groupNames()) + '; a Custom list shows only the groups you have filled) and ', b('tap a species once per individual'), '.'),
+      h('li', {}, 'The header shows the GPS status. Wait for something like ', b('GPS ±6 m'), ' before the first tap, and again after the phone was locked. With ',
+        b('GPS searching'), ' taps still count, but the position may be old or missing.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
       h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
@@ -407,7 +473,7 @@ function renderHome() {
     h('h3', {}, 'Tips'),
     h('ul', {},
       h('li', {}, 'Install it to your home screen (Chrome: ', b('Install app'), '; iPhone: Share, then ', b('Add to Home Screen'), ') so it opens like an app and works offline.'),
-      h('li', {}, 'The screen stays on during a session.')));
+      h('li', {}, 'The screen and GPS stay on during a session, which uses battery. Lock the phone during long breaks: GPS pauses, and restarts when you return to the app.')));
 
   root.replaceChildren(
     h('header', {}, h('h1', {}, cfg.title || 'iSawIt')),
@@ -429,6 +495,7 @@ function renderHome() {
 
 function renderSession(s) {
   lockScreen();
+  gpsStart(s);
   const data = speciesByTaxon(s.listType, s.nameMode);
   const mode = s.nameMode || 'latin';
   const taxa = Object.keys(data);
@@ -439,11 +506,13 @@ function renderSession(s) {
 
   const stats = h('small', {});
   const clock = h('span', {});
+  const gpsInfo = h('small', {});
+  const updateGps = () => { gpsTick(); gpsInfo.textContent = gpsLabel(); };
   const updateStats = () => {
     stats.replaceChildren(`${s.events.length} ind · ${new Set(s.events.map(e => e.sp)).size} spp · `, clock);
     clock.textContent = fmtDur(Date.now() - new Date(s.start));
   };
-  timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); }, 1000);
+  timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); updateGps(); }, 1000);
 
   const updateCard = name => {
     const r = cards[name]; if (!r) return;
@@ -455,7 +524,7 @@ function renderSession(s) {
 
   const record = (name, tx, delta) => {
     if (delta > 0) {
-      s.events.push({ t: new Date().toISOString(), sp: name, tx });
+      s.events.push(newEvent(name, tx));
       try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
     } else {
       for (let i = s.events.length - 1; i >= 0; i--) if (s.events[i].sp === name) { s.events.splice(i, 1); break; }
@@ -584,7 +653,7 @@ function renderSession(s) {
       if (!known) { (db.custom[tx] = db.custom[tx] || []).push({ n: name }); }
     }
     if (isHidden(tx, finalName)) setHidden(tx, finalName, false);
-    s.events.push({ t: new Date().toISOString(), sp: finalName, tx });
+    s.events.push(newEvent(finalName, tx));
     save(); view.q = ''; view.taxon = tx; render();
   };
 
@@ -610,18 +679,19 @@ function renderSession(s) {
 
   const end = () => {
     if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
-    s.end = new Date().toISOString(); db.active = null; view.edit = false; save(); render();
+    s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = false; save(); render();
   };
 
   root.replaceChildren(
     h('header', { class: 'sticky' },
-      h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats),
+      h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats, gpsInfo),
       h('button', { class: 'end', onclick: end }, 'End')),
     tabs,
     h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
     editBar,
     list);
   updateStats();
+  updateGps();
   updateEditUi();
   drawList();
 }
