@@ -47,7 +47,7 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 
 ### Importing and exporting your Custom list
 Use **Import custom list** on the start screen (with Custom selected) or **Import list** at the bottom of a Custom session list. Choose a CSV/TXT file or paste text. **Download template** gives an example.
-- One species per line: `taxon, latin name, common name`. The common name is optional. Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish or Amphibians (any capitalisation; **Download template** lists them all). A header row is skipped. Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+- One species per line: `taxon, latin name, common name`. The common name is optional. Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). A header row is skipped. Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and name the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list (same Latin name) are skipped, a missing common name is filled in, and a summary shows "Added N, skipped M duplicates".
@@ -131,7 +131,7 @@ The app is plain files with no server, so you can build your own copy for any re
 3. **Optional files.** Replace `common_names_extra.csv` (same two columns) with your own fill-in common names, or empty it down to the header. The `TYPOS` line in `build_config.py` fixes one BCI spelling and is harmless to leave.
 4. **Choose your groups.** Two settings in `build_config.py` decide which groups exist:
    - `FILES` maps each group to a CSV filename pattern. These are the groups with built-in data, and they become the tabs in Quick and Full. For example `{"Birds": "Birds*.csv", "Reptiles": "Reptiles*.csv"}` gives two tabs.
-   - `EXTRA_GROUPS` lists more group names that the Custom list import accepts although you ship no data for them (default: Butterflies, Plants, Fish, Amphibians). A user's Custom list shows such a group only after they add species to it. To offer Reptiles this way, add `"Reptiles"` to this list.
+   - `EXTRA_GROUPS` lists more group names that the Custom list import accepts although you ship no data for them (default: Butterflies, Plants, Fish, Amphibians, Reptiles). A user's Custom list shows such a group only after they add species to it.
    Add, remove or rename groups freely in either place. No other code changes are needed. A name in both lists is just a normal group.
 5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset locations in `SPOTS` if you want them; otherwise users add their own.
 6. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.

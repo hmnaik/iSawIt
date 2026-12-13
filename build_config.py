@@ -7,7 +7,7 @@ import csv, glob, json
 # QUICK_LIMIT: for a group listed here, Quick = its first N species and Full = all of them. Other groups use one list for both.
 QUICK_LIMIT = {"Insects": 50}
 # EXTRA_GROUPS: more group names that the in-app Custom list import accepts, with no built-in data and no tab until a user adds species.
-EXTRA_GROUPS = ["Butterflies", "Plants", "Fish", "Amphibians"]
+EXTRA_GROUPS = ["Butterflies", "Plants", "Fish", "Amphibians", "Reptiles"]
 SPOTS = []  # no default locations; users add their own in the app
 FILES = {"Bats": "Bats*.csv", "Birds": "Birds*.csv", "Mammals": "Mammals*.csv", "Insects": "Insects*.csv"}
 

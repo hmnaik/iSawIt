@@ -237,7 +237,7 @@ function exportMyList() {
 
 function openImportDialog(onDone) {
   const g = allowedGroups();
-  const ta = h('textarea', { rows: 8, placeholder: `${g[0] || 'Group'}, Genus species, Common name\n${g[1] || g[0] || 'Group'}, Genus species`, 'aria-label': 'Paste species list' });
+  const ta = h('textarea', { rows: 8, placeholder: (g.length ? g : ['Group']).map((x, i) => `${x}, Genus species${i ? '' : ', Common name'}`).join('\n'), 'aria-label': 'Paste species list' });
   const msg = h('p', { class: 'note' });
   const close = () => ov.remove();
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
