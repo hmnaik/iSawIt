@@ -24,6 +24,7 @@ On the start screen, fill in:
 | **Spot** | Where you are. Use **+ Add spot** if yours is not listed. |
 | **Species list** | Which species you will see (see below). |
 | **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV always records the Latin name, plus the common name when known. |
+| **Voice note length** | Maximum length of a voice note: 15, 30 (default) or 60 seconds. It is remembered for next time. |
 
 Tap **Start session**. Allow location access (precise, if your phone asks) so that every sighting gets its own GPS position. The screen and GPS stay on while a session is running.
 
@@ -46,6 +47,17 @@ Each tap saves where **you** are standing at that moment (not where the animal i
 - **`GPS off`**: location is blocked or unavailable. Allow it in the phone or browser settings.
 - GPS pauses when the phone is locked or another app is in front, and restarts when you return. Wait for `GPS ±…` before tapping.
 - Continuous GPS and the always-on screen use battery. Lock the phone during long breaks.
+
+### Voice notes (optional)
+After each tap, a bar at the bottom shows that sighting. Nothing is recorded unless you press the microphone.
+- **Record:** press the microphone, wait for the vibration, then speak. Press **■** to stop.
+- Recording also stops and saves at the time limit, or when you do anything else: tap a species, switch tabs, search, press **End**, lock the phone. Scrolling does not stop it.
+- **▶** plays the note. **✕** removes the note but keeps the sighting. To redo a note, press **✕** and record again.
+- Each sighting can have one note. Pressing **−** on a sighting with a note asks before removing both.
+- Set the maximum length (15, 30 or 60 seconds) on the start screen.
+- The first note asks for microphone permission, so make a test note before you go. If you refuse, counting still works.
+
+**Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you download them. They are not encrypted, and a recording may include other people's voices.
 
 ### Adding a species that isn't listed
 Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
@@ -76,10 +88,12 @@ Good to know:
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
 - Each finished session has a **CSV** button. **Export all sessions (CSV)** exports everything.
-- On a phone, the CSV goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
-- **✕** next to a session deletes it permanently.
+- On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
+- The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with `sightings.csv` and an `audio` folder.
+- **Notes** appears if the session has voice notes. Play or delete them there.
+- **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
 
-**Export after every visit.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, your Custom list and your hidden species.
+**Export after every visit.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your Custom list and your hidden species.
 
 ### CSV columns
 | Column | Meaning |
@@ -98,6 +112,8 @@ Good to know:
 | `accuracy_m` | The phone's estimated position error, in metres |
 | `gps_age_s` | Seconds between the position and the tap. Large values mean an old position: filter them out if you need accuracy |
 | `session_lat`, `session_lng` | Position at the start of the session (blank if none within the first minute) |
+| `observation_id` | Unique ID of the sighting (blank for sightings recorded before this feature) |
+| `audio_file` | Name of the voice note in the ZIP's `audio` folder (blank if none) |
 
 Count individuals per species by summing rows, for example with a pivot table.
 

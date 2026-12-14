@@ -119,14 +119,15 @@ function speciesSource(tx, name, listType) {
 function buildCsv(sessions) {
   const head = ['session_id', 'observer', 'spot', 'list_type', 'lat', 'lng', 'session_start', 'session_end',
     'taxon', 'species', 'common_name', 'name_mode', 'count', 'species_source', 'timestamp_utc', 'timestamp_local',
-    'accuracy_m', 'gps_age_s', 'session_lat', 'session_lng'];
+    'accuracy_m', 'gps_age_s', 'session_lat', 'session_lng', 'observation_id', 'audio_file'];
   const rows = [head];
   for (const s of sessions) {
     const listType = s.listType || 'quick';
     for (const e of s.events) {
       rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, (knownSpecies(e.tx, e.sp) || {}).c || '', s.nameMode || 'latin', 1,
         speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
-        e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '']);
+        e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '',
+        obsId(s, e), e.note ? noteFile(e) : '']);
     }
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -139,10 +140,13 @@ async function shareFile(text, name, mime) {
       return;
     }
   } catch (e) { if (e && e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(file);
+  saveFile(file, name);
+}
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function stampName(prefix) {
   const d = new Date();
@@ -280,7 +284,7 @@ document.addEventListener('visibilitychange', () => {
   const s = activeSession();
   if (!s) return;
   if (document.visibilityState === 'visible') { lockScreen(); gpsPause(); gpsStart(s); }
-  else { gpsPause(); if (gps.fix) { s.lastFix = gps.fix; save(); } }
+  else { if (rec && rec.mr) stopRec(); stopPlay(); gpsPause(); if (gps.fix) { s.lastFix = gps.fix; save(); } }
 });
 
 // ---------- GPS (runs during a session; every tap gets its own position) ----------
@@ -293,8 +297,9 @@ function stampEvent(e, fix) {
   e.lat = fix.lat; e.lng = fix.lng; e.acc = fix.acc;
   e.age = Math.round(Math.abs(fix.at - new Date(e.t)) / 1000);
 }
-function newEvent(sp, tx) {
-  const e = { t: new Date().toISOString(), sp, tx };
+function newEvent(s, sp, tx) {
+  s.seq = (s.seq || s.events.length) + 1;   // k: number of the sighting within its session, never reused
+  const e = { k: s.seq, t: new Date().toISOString(), sp, tx };
   if (gps.fix) stampEvent(e, gps.fix);
   if (!gps.fix || Date.now() - gps.fix.at > GPS_FRESH) gps.waiting.push(e);
   return e;
@@ -347,15 +352,226 @@ function gpsLabel() {
 }
 function fmtAge(ms) { const sec = Math.round(ms / 1000); return sec < 60 ? `${sec} s` : `${Math.round(sec / 60)} min`; }
 
+// ---------- voice notes (one optional clip per sighting) ----------
+// The clip is a Blob in IndexedDB under obsId; the event only keeps e.note = {d: seconds, x: file extension, b: bytes}.
+const NOTE_LENGTHS = [15, 30, 60];
+const noteSec = () => NOTE_LENGTHS.includes(db.noteSec) ? db.noteSec : 30;
+const canRecord = () => !!(window.MediaRecorder && window.indexedDB && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const obsId = (s, e) => e.k ? `${s.id}_${String(e.k).padStart(3, '0')}` : '';
+const noteEvents = s => s.events.filter(e => e.note);
+const fmtSec = n => `${Math.floor(n / 60)}:${pad(Math.floor(n % 60))}`;
+const fmtSize = b => b < 1e6 ? `${Math.max(1, Math.round(b / 1000))} KB` : `${(b / 1e6).toFixed(1)} MB`;
+function noteFile(e) {
+  const sp = e.sp.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'species';
+  return `${String(e.k).padStart(3, '0')}_${sp}_${localStamp(e.t).slice(11).replace(/:/g, '')}.${e.note.x}`;
+}
+
+let clipDb = null;
+function clipStore(mode, fn) {   // runs fn(store) in one transaction; resolves with the request's result once it is committed
+  clipDb = clipDb || new Promise((ok, no) => {
+    const r = indexedDB.open('isawit-audio', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('clips');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => { clipDb = null; no(r.error); };
+  });
+  return clipDb.then(d => new Promise((ok, no) => {
+    const t = d.transaction('clips', mode), r = fn(t.objectStore('clips'));
+    t.oncomplete = () => ok(r && r.result);
+    t.onabort = t.onerror = () => no(t.error);
+  }));
+}
+const getClip = id => clipStore('readonly', st => st.get(id)).catch(() => null);
+const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEach(id => st.delete(id)); }).catch(() => {}) : null;
+
+let noteEv = null;             // sighting shown in the note bar (the latest tap)
+let rec = null;                // recording in progress
+let saving = null;             // promise while a stopped recording is being written
+let refreshBar = () => {};     // set by renderSession
+
+async function startRec(s, e) {
+  stopPlay();
+  const r = rec = { e, max: noteSec(), t0: 0, cancelled: false, discard: false, mr: null };
+  refreshBar();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    if (r.cancelled || document.visibilityState === 'hidden') {   // the user moved on while the permission was being asked
+      stream.getTracks().forEach(t => t.stop());
+      if (rec === r) rec = null;
+      return refreshBar();
+    }
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t));
+    const mr = r.mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, type ? { mimeType: type } : {}));
+    const chunks = [];
+    let timer = null;
+    mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    mr.onstart = () => {
+      r.t0 = Date.now();
+      timer = setTimeout(() => { if (rec === r) stopRec(); }, r.max * 1000);
+      try { navigator.vibrate && navigator.vibrate(40); } catch (err) {}
+      refreshBar();
+    };
+    const finished = new Promise(done => {
+      mr.onstop = async () => {            // also fires by itself if the system takes the microphone (phone call)
+        clearTimeout(timer);
+        stream.getTracks().forEach(t => t.stop());
+        if (rec === r) { rec = null; saving = finished; }
+        const secs = r.t0 ? Math.min(r.max, ((r.t1 || Date.now()) - r.t0) / 1000) : 0;
+        if (!r.discard && chunks.length && secs >= 0.5) {
+          const mime = (mr.mimeType || type || 'audio/webm').split(';')[0];
+          const blob = new Blob(chunks, { type: mime });
+          try {
+            await clipStore('readwrite', st => st.put(blob, obsId(s, e)));
+            e.note = { d: Math.max(1, Math.round(secs)), x: mime === 'audio/mp4' ? 'm4a' : mime.split('/')[1], b: blob.size };
+            save();
+          } catch (err) { alert('The sighting is counted, but its voice note could not be saved (storage full or blocked).'); }
+        }
+        if (saving === finished) saving = null;
+        done(); refreshBar();
+      };
+    });
+    r.finished = finished;
+    mr.start();
+  } catch (err) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (rec === r) rec = null;
+    refreshBar();
+    if (!r.cancelled) alert(err && err.name === 'NotAllowedError'
+      ? 'The microphone is blocked. Sightings are still counted. To record voice notes, allow the microphone in your browser settings.'
+      : 'Could not start the microphone. Sightings are still counted.');
+  }
+}
+function stopRec() {
+  const r = rec;
+  if (!r) return;
+  rec = null; r.cancelled = true; r.t1 = Date.now();
+  if (r.mr && r.mr.state !== 'inactive') { saving = r.finished; r.mr.stop(); }
+  refreshBar();
+}
+// Wait for a note that is still being written (never block the app for more than 3 s).
+const noteSaved = () => Promise.race([saving, new Promise(ok => setTimeout(ok, 3000))]);
+
+let playing = null;            // {id, audio, url, done}
+function stopPlay() {
+  const p = playing;
+  if (!p) return;
+  playing = null; p.audio.pause(); URL.revokeObjectURL(p.url); p.done();
+}
+async function togglePlay(id, done) {
+  if (playing && playing.id === id) return stopPlay();
+  stopPlay();
+  const blob = await getClip(id);
+  if (!blob) return alert('This voice note could not be read.');
+  stopPlay();
+  const url = URL.createObjectURL(blob), audio = new Audio(url);
+  playing = { id, audio, url, done };
+  audio.onended = () => { if (playing && playing.audio === audio) stopPlay(); };
+  done();
+  audio.play().catch(() => { if (playing && playing.audio === audio) { stopPlay(); alert('This voice note could not be played.'); } });
+}
+
+// Doing anything else in the app ends (and saves) a recording; only scrolling does not.
+for (const type of ['click', 'input']) document.addEventListener(type, ev => {
+  if (ev.target.closest && ev.target.closest('.notebar')) return;
+  if (type === 'click' && !(ev.target.closest && ev.target.closest('button,input,label'))) return;
+  stopRec();
+  if (!ev.target.closest('.play')) stopPlay();
+}, true);
+
+function icon(name) {
+  const paths = {
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+  };
+  const el = h('span', { class: 'ico', 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+  return el;
+}
+
+function openNotes(s) {
+  const body = h('div', {});
+  const close = () => { stopPlay(); ov.remove(); render(); };
+  const draw = () => {
+    const list = noteEvents(s);
+    if (!list.length) return close();
+    body.replaceChildren(...list.map(e => {
+      const id = obsId(s, e), on = playing && playing.id === id;
+      const label = (s.nameMode === 'common' && (knownSpecies(e.tx, e.sp) || {}).c) || e.sp;
+      return h('div', { class: 'row' },
+        h('div', {}, h('b', {}, label), h('small', {}, `${localStamp(e.t).slice(11, 16)} · ${fmtSec(e.note.d)}`)),
+        h('div', { class: 'acts' },
+          h('button', { class: 'play', 'aria-label': `${on ? 'Stop' : 'Play'} note for ${label}`, onclick: () => togglePlay(id, draw) }, on ? '■' : '▶'),
+          h('button', { class: 'del', onclick: async () => {
+            if (!confirm(`Delete this voice note for ${label}? The sighting stays.`)) return;
+            delete e.note; save(); await deleteClips([id]); draw();
+          } }, 'Delete')));
+    }));
+  };
+  const ov = h('div', { class: 'overlay' }, h('div', { class: 'dialog' },
+    h('div', { class: 'dlghead' }, h('h2', {}, `Notes · ${s.spot}`), h('button', { class: 'link', onclick: close }, 'Close')), body));
+  document.body.append(ov);
+  draw();
+}
+
+// ---------- download to the phone (CSV, or a ZIP when the session has voice notes) ----------
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? (n >>> 1) ^ 0xEDB88320 : n >>> 1; return n >>> 0; });
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (const x of bytes) c = CRC[(c ^ x) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+// Minimal ZIP writer without compression (audio is already compressed). files: [{name, blob, date}]
+async function zipBlob(files) {
+  const parts = [], central = [];
+  let offset = 0, centralSize = 0;
+  const le = (...f) => {   // [size in bytes, value] pairs, little endian
+    const out = new Uint8Array(f.reduce((n, [size]) => n + size, 0));
+    let i = 0;
+    for (const [size, v] of f) for (let b = 0; b < size; b++) out[i++] = Math.floor(v / 2 ** (8 * b)) & 255;
+    return out;
+  };
+  for (const { name, blob, date } of files) {
+    const nm = new TextEncoder().encode(name);
+    const crc = crc32(new Uint8Array(await blob.arrayBuffer()));
+    const time = date.getHours() * 2048 + date.getMinutes() * 32 + (date.getSeconds() >> 1);
+    const day = (date.getFullYear() - 1980) * 512 + (date.getMonth() + 1) * 32 + date.getDate();
+    const common = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc], [4, blob.size], [4, blob.size], [2, nm.length], [2, 0]];
+    const local = le([4, 0x04034b50], ...common);
+    const entry = le([4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]);
+    parts.push(local, nm, blob);
+    central.push(entry, nm);
+    offset += local.length + nm.length + blob.size;
+    centralSize += entry.length + nm.length;
+  }
+  const end = le([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, centralSize], [4, offset], [2, 0]);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+async function downloadSession(s) {
+  const csv = new Blob([buildCsv([s])], { type: 'text/csv' });
+  const notes = noteEvents(s);
+  if (!notes.length) return saveFile(csv, `isawit_${s.id}.csv`);
+  const files = [{ name: 'sightings.csv', blob: csv, date: new Date() }];
+  let missing = 0;
+  for (const e of notes) {
+    const blob = await getClip(obsId(s, e));
+    if (blob) files.push({ name: 'audio/' + noteFile(e), blob, date: new Date(e.t) }); else missing++;
+  }
+  try { saveFile(await zipBlob(files), `isawit_${s.id}.zip`); }
+  catch (e) { return alert('Could not create the download. Nothing was deleted.'); }
+  if (missing) alert(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
+}
+
 // ---------- views ----------
 function render() {
   clearInterval(timerId);
+  refreshBar = () => {};
   const s = activeSession();
   if (!s) db.active = null;
   s ? renderSession(s) : renderHome();
 }
 
 function renderHome() {
+  noteEv = null;
   unlockScreen();
   gpsStop();
   const obs = h('input', { type: 'text', placeholder: 'Your name', autocomplete: 'name', value: db.observer || '' });
@@ -370,6 +586,9 @@ function renderHome() {
   const namePicker = h('div', { class: 'tools' },
     h('label', { class: 'chk' }, nameRadioCommon, 'Common names'),
     h('label', { class: 'chk' }, nameRadioLatin, 'Latin names'));
+
+  const notePicker = h('div', { class: 'tools' }, NOTE_LENGTHS.map(n =>
+    h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'notesec', value: n, checked: n === noteSec(), onchange: () => { db.noteSec = n; save(); } }), `${n} s`)));
 
   const listType = ['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick';
   const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick' });
@@ -416,15 +635,20 @@ function renderHome() {
   const history = done.length
     ? done.map(s => {
         const spp = new Set(s.events.map(e => e.sp)).size;
-        return h('div', { class: 'row' },
+        const notes = noteEvents(s);
+        return h('div', { class: 'row sess' },
           h('div', {},
             h('b', {}, s.spot),
             h('small', {}, `${localStamp(s.start).slice(0, 16)} · ${s.observer}`),
-            h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`)),
-          h('div', {},
-            h('button', { onclick: () => exportCsv([s], 'session') }, 'CSV'), ' ',
+            h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
+            notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
+          h('div', { class: 'acts' },
+            h('button', { onclick: () => exportCsv([s], 'session') }, 'CSV'),
+            h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
+            notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
             h('button', { class: 'del', onclick: () => {
-              if (confirm(`Delete session at ${s.spot}? This cannot be undone.`)) {
+              if (confirm(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Download first if you want to keep it. Files already downloaded stay on your device.`)) {
+                deleteClips(notes.map(e => obsId(s, e)));
                 db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
               }
             } }, '✕')));
@@ -451,6 +675,9 @@ function renderHome() {
       h('li', {}, 'Pick a group tab (the built-in lists have ' + joinOr(groupNames()) + '; a Custom list shows only the groups you have filled) and ', b('tap a species once per individual'), '.'),
       h('li', {}, 'The header shows the GPS status. Wait for something like ', b('GPS ±6 m'), ' before the first tap, and again after the phone was locked. With ',
         b('GPS searching'), ' taps still count, but the position may be old or missing.'),
+      h('li', {}, b('Voice note (optional):'), ' after each tap a bar at the bottom shows that sighting. Press the microphone, wait for the vibration, speak, and press ', b('■'),
+        ' to stop. It also stops and saves at the time limit or when you do anything else in the app, except scrolling. ', b('▶'), ' plays it, ', b('✕'), ' removes the note but keeps the sighting.'),
+      h('li', {}, 'Voice notes stay on this device until you download them. Set their maximum length on this screen. The first one asks for microphone permission, so make a test note before you go.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
       h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
@@ -469,6 +696,7 @@ function renderHome() {
     h('ol', {},
       h('li', {}, 'Tap ', b('End'), ' and confirm.'),
       h('li', {}, 'Tap ', b('CSV'), ' next to the session, or ', b('Export all sessions'), '. On a phone, choose where to send it (email, Drive, etc.).'),
+      h('li', {}, 'The download arrow saves the session on this device: a CSV, or a ZIP with the CSV and audio files if it has voice notes. ', b('Notes'), ' lets you play or delete them.'),
       h('li', {}, b('Export after every visit.'), ' Your data is stored only on this device; clearing browser data or uninstalling the app erases it.')),
     h('h3', {}, 'Tips'),
     h('ul', {},
@@ -483,6 +711,7 @@ function renderHome() {
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot')),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species list'), listPicker),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
+      canRecord() ? h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Voice note length'), notePicker) : null,
       customRow,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
       guide,
@@ -512,7 +741,7 @@ function renderSession(s) {
     stats.replaceChildren(`${s.events.length} ind · ${new Set(s.events.map(e => e.sp)).size} spp · `, clock);
     clock.textContent = fmtDur(Date.now() - new Date(s.start));
   };
-  timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); updateGps(); }, 1000);
+  timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); updateGps(); tickBar(); }, 1000);
 
   const updateCard = name => {
     const r = cards[name]; if (!r) return;
@@ -522,14 +751,25 @@ function renderSession(s) {
     r.minus.disabled = c === 0;
   };
 
-  const record = (name, tx, delta) => {
+  const record = async (name, tx, delta) => {
     if (delta > 0) {
-      s.events.push(newEvent(name, tx));
+      noteEv = newEvent(s, name, tx);
+      s.events.push(noteEv);
       try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
     } else {
-      for (let i = s.events.length - 1; i >= 0; i--) if (s.events[i].sp === name) { s.events.splice(i, 1); break; }
+      if (saving) await noteSaved();
+      let i = s.events.length - 1;
+      while (i >= 0 && s.events[i].sp !== name) i--;
+      if (i < 0) return;
+      const e = s.events[i];
+      if (e.note) {
+        if (!confirm('This sighting has a voice note. Remove both?')) return;
+        deleteClips([obsId(s, e)]);
+      }
+      s.events.splice(i, 1);
+      if (noteEv === e) noteEv = null;
     }
-    save(); updateCard(name); updateStats();
+    save(); updateCard(name); updateStats(); refreshBar();
   };
 
   // Hidden species are stored per list type: db.hidden[listType][taxon] = [latin names].
@@ -580,6 +820,33 @@ function renderSession(s) {
   const restoreAll = () => {
     if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
     delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
+  };
+
+  // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
+  const bar = h('div', { class: 'notebar' });
+  const recTime = h('span', {});
+  const tickBar = () => { if (rec && rec.t0) recTime.textContent = `${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
+  refreshBar = () => {
+    const e = noteEv;
+    const show = !!e && !view.edit && canRecord();
+    bar.style.display = show ? '' : 'none';
+    if (!show) return;
+    const label = (mode === 'common' && (knownSpecies(e.tx, e.sp) || {}).c) || e.sp;
+    const id = obsId(s, e), on = rec && rec.e === e, play = playing && playing.id === id;
+    const btn = (cls, aria, fn, kid) => h('button', { class: cls, 'aria-label': aria, onclick: fn }, kid);
+    const drop = () => {
+      if (on) { if (rec) rec.discard = true; return stopRec(); }
+      stopPlay(); delete e.note; save(); deleteClips([id]); refreshBar();
+    };
+    recTime.textContent = on ? 'starting…' : '';
+    tickBar();
+    bar.classList.toggle('rec', !!(on && rec.t0));
+    bar.replaceChildren(
+      h('div', {}, h('b', {}, `${on ? '● ' : e.note ? '✓ ' : ''}${label}`),
+        h('small', {}, on ? recTime : e.note ? `Voice note ${fmtSec(e.note.d)}` : localStamp(e.t).slice(11, 16))),
+      ...(on ? [btn('', 'Stop and save voice note', stopRec, '■'), btn('', 'Discard voice note', drop, '✕')]
+        : e.note ? [btn('play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶'), btn('', 'Delete voice note', drop, '✕')]
+          : [btn('mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic'))]));
   };
 
   const list = h('div', { id: 'list' });
@@ -653,7 +920,8 @@ function renderSession(s) {
       if (!known) { (db.custom[tx] = db.custom[tx] || []).push({ n: name }); }
     }
     if (isHidden(tx, finalName)) setHidden(tx, finalName, false);
-    s.events.push(newEvent(finalName, tx));
+    noteEv = newEvent(s, finalName, tx);
+    s.events.push(noteEv);
     save(); view.q = ''; view.taxon = tx; render();
   };
 
@@ -677,7 +945,8 @@ function renderSession(s) {
   const seen = h('input', { type: 'checkbox', onchange: e => { view.seenOnly = e.target.checked; drawList(); } });
   seen.checked = view.seenOnly;
 
-  const end = () => {
+  const end = async () => {
+    if (saving) await noteSaved();
     if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
     s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = false; save(); render();
   };
@@ -689,7 +958,9 @@ function renderSession(s) {
     tabs,
     h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
     editBar,
-    list);
+    list,
+    bar);
+  refreshBar();
   updateStats();
   updateGps();
   updateEditUi();

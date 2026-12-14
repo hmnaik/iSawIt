@@ -11,6 +11,7 @@ Features: BCI data, Common/Latin name option, Insects Quick = 50 test, 3rd list 
 Offline: `sw.js` caches the shell per file; `icon-192.png`/`icon-512.png` were generated from `icon.svg` (a missing file used to abort SW install). Keep every file listed in `SHELL` present.
 User docs live in README.md and the in-app guide: update both when behaviour changes.
 GPS per tap (2026-12-13, tested in headless Chrome with mocked GPS, NOT yet on a phone): `gps` section in app.js runs `watchPosition` during a session; events store `lat,lng,acc,age`. Stale fix (>10 s) is a placeholder, replaced by a fix arriving within 30 s. CSV `lat`/`lng` are per tap; session start is `session_lat`/`session_lng`. Idle GPS pause deliberately not built; revisit if battery use is too high in the field.
+Voice notes (2026-12-14, tested in headless Chrome with a fake microphone, NOT yet on a phone): bar after each tap (`refreshBar` in `renderSession`), `startRec`/`stopRec`, clips as Blobs in IndexedDB `isawit-audio` under `obsId`, metadata in `e.note`; `e.k` = sighting number. A document-level capture listener stops recording on any other action. Download = CSV, or ZIP (own `zipBlob`, no library) if there are notes. Transcription deliberately left to a computer, later.
 Open items:
 - Real insect Quick list (currently first 50 = all Achilidae).
 - Mammals CSV contains bats (duplicates Bats tab) -> consider filtering.
