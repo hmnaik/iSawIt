@@ -24,7 +24,7 @@ function loadDb() {
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert('Could not save (storage full or blocked). Export your data now.'); }
+  catch (e) { notify('Could not save (storage full or blocked). Export your data now.'); }
 }
 
 // ---------- helpers ----------
@@ -43,6 +43,35 @@ function h(tag, attrs, ...kids) {
   }
   return el;
 }
+
+// The app's own pop-ups: the browser's alert/confirm/prompt put the site address on top.
+// notify = message, ask = question (true/false), askText = text entry (string, '' if cancelled).
+function dialogBox({ text, ok = 'OK', cancel, danger, input }) {
+  const open = [...document.querySelectorAll('.ask')];
+  // A second question (double tap) is dropped, and the same message is not stacked.
+  if (cancel ? open.length : open.some(o => o.dataset.text === text)) return Promise.resolve(null);
+  return new Promise(done => {
+    const born = Date.now();
+    const field = input ? h('input', { type: 'text', 'aria-label': text, autocomplete: 'off', enterkeyhint: 'done' }) : null;
+    const close = value => { ov.remove(); done(value); };
+    const submit = ev => {
+      ev.preventDefault();
+      if (cancel && Date.now() - born < 350) return;   // the second tap of a double tap must not confirm
+      close(field ? field.value : true);
+    };
+    const box = h('form', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': text, tabindex: '-1', onsubmit: submit },
+      h('p', {}, text), field,
+      h('button', { class: danger ? 'primary danger' : 'primary', type: 'submit' }, ok),
+      cancel ? h('button', { class: 'link', type: 'button', onclick: () => close(null) }, 'Cancel') : null);
+    const ov = h('div', { class: input ? 'overlay top ask' : 'overlay ask' }, box);
+    ov.dataset.text = text;
+    document.body.append(ov);
+    (field || box).focus();   // also takes the focus away from the button behind
+  });
+}
+const notify = text => dialogBox({ text });
+const ask = (text, ok, danger) => dialogBox({ text, ok, danger, cancel: true }).then(v => !!v);
+const askText = (text, ok) => dialogBox({ text, ok, input: true, cancel: true }).then(v => v || '');
 const pad = n => String(n).padStart(2, '0');
 function localStamp(iso) {
   const d = new Date(iso);
@@ -209,9 +238,9 @@ function stampName(prefix) {
 }
 const sessionFile = s => `isawit_${s.id}`;   // unique per session; used for CSV, ZIP and the CSV inside the ZIP
 function shareSession(s) { return shareFile(buildCsv([s]), `${sessionFile(s)}.csv`); }
-function exportAll() {
+async function exportAll() {
   const done = db.sessions.filter(s => s.end);
-  if (!confirm(`This combines all ${done.length} finished session${done.length === 1 ? '' : 's'} into one CSV file and downloads it. Voice notes are not included. Continue?`)) return;
+  if (!await ask(`This combines all ${done.length} finished session${done.length === 1 ? '' : 's'} into one CSV file and downloads it. Voice notes are not included. Continue?`, 'Export')) return;
   saveFile(new Blob([buildCsv(done)], { type: 'text/csv' }), stampName('isawit_all'));
 }
 
@@ -324,13 +353,13 @@ function buildListCsv() {
   return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
-  if (!customGroups().length) return alert('Your custom list is empty. Nothing to export.');
+  if (!customGroups().length) return notify('Your custom list is empty. Nothing to export.');
   saveFile(new Blob([buildListCsv()], { type: 'text/csv' }), stampName('isawit_mylist'));
 }
 
 function openImportDialog(onDone) {
   const g = allowedGroups();
-  if (!g.length) return alert('This version has no species groups.');
+  if (!g.length) return notify('This version has no species groups.');
   const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: [LIST_HEADER.split(','), ...allowedGroups().map(x => [x, ...exampleOf(x)])].map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
   const msg = h('p', { class: 'note', role: 'status' });
   const say = (text, err) => { msg.className = err ? 'note err' : 'note'; msg.textContent = text; };
@@ -349,7 +378,7 @@ function openImportDialog(onDone) {
     const r = parseListText(ta.value);
     if (r.error) return say(r.error, true);
     const { added, updated, skipped } = importListItems(r.items);
-    close(); alert(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
+    close(); notify(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
     onDone && onDone();
   };
   const ov = h('div', { class: 'overlay' },
@@ -570,7 +599,7 @@ async function startRec(s, e) {
             await clipStore('readwrite', st => st.put(blob, obsId(s, e)));
             e.note = { d: Math.max(1, Math.round(secs)), x: mime === 'audio/mp4' ? 'm4a' : mime.split('/')[1], b: blob.size };
             save();
-          } catch (err) { alert('The sighting is counted, but its voice note could not be saved (storage full or blocked).'); }
+          } catch (err) { notify('The sighting is counted, but its voice note could not be saved (storage full or blocked).'); }
         }
         if (saving === finished) saving = null;
         done(); refreshBar();
@@ -582,7 +611,7 @@ async function startRec(s, e) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     if (rec === r) rec = null;
     refreshBar();
-    if (!r.cancelled) alert(err && err.name === 'NotAllowedError'
+    if (!r.cancelled) notify(err && err.name === 'NotAllowedError'
       ? 'The microphone is blocked. Sightings are still counted. To record voice notes, allow the microphone in your browser settings.'
       : 'Could not start the microphone. Sightings are still counted.');
   }
@@ -607,13 +636,13 @@ async function togglePlay(id, done) {
   if (playing && playing.id === id) return stopPlay();
   stopPlay();
   const blob = await getClip(id);
-  if (!blob) return alert('This voice note could not be read.');
+  if (!blob) return notify('This voice note could not be read.');
   stopPlay();
   const url = URL.createObjectURL(blob), audio = new Audio(url);
   playing = { id, audio, url, done };
   audio.onended = () => { if (playing && playing.audio === audio) stopPlay(); };
   done();
-  audio.play().catch(() => { if (playing && playing.audio === audio) { stopPlay(); alert('This voice note could not be played.'); } });
+  audio.play().catch(() => { if (playing && playing.audio === audio) { stopPlay(); notify('This voice note could not be played.'); } });
 }
 
 // Doing anything else in the app ends (and saves) a recording; only scrolling does not.
@@ -648,7 +677,7 @@ function openNotes(s) {
         h('div', { class: 'acts' },
           h('button', { class: 'play', 'aria-label': `${on ? 'Stop' : 'Play'} note for ${label}`, onclick: () => togglePlay(id, draw) }, on ? '■' : '▶'),
           h('button', { class: 'del', onclick: async () => {
-            if (!confirm(`Delete this voice note for ${label}? The sighting stays.`)) return;
+            if (!await ask(`Delete this voice note for ${label}? The sighting stays.`, 'Delete', true)) return;
             delete e.note; save(); await deleteClips([id]); draw();
           } }, 'Delete')));
     }));
@@ -703,8 +732,8 @@ async function downloadSession(s) {
     if (blob) files.push({ name: 'audio/' + noteFile(e), blob, date: new Date(e.t) }); else missing++;
   }
   try { saveFile(await zipBlob(files), `${sessionFile(s)}.zip`); }
-  catch (e) { return alert('Could not create the download. Nothing was deleted.'); }
-  if (missing) alert(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
+  catch (e) { return notify('Could not create the download. Nothing was deleted.'); }
+  if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
 }
 
 // ---------- views ----------
@@ -769,8 +798,8 @@ function renderHome() {
     db.lastSpot = spotSel.value;
     save();
   };
-  const addSpot = () => {
-    const name = (prompt('New spot name:') || '').trim();
+  const addSpot = async () => {
+    const name = (await askText('New spot name', 'Add spot')).trim();
     if (!name) return;
     keep();
     if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) db.spots.push(name);
@@ -778,9 +807,9 @@ function renderHome() {
     save(); render();
   };
   // Only spots the user added can be removed. Sessions store the spot name themselves, so they keep it.
-  const removeSpot = () => {
+  const removeSpot = async () => {
     const name = spotSel.value;
-    if (!db.spots.includes(name) || !confirm(`Remove ${name} from your spots? Past sessions keep it.`)) return;
+    if (!db.spots.includes(name) || !await ask(`Remove ${name} from your spots? Past sessions keep it.`, 'Remove', true)) return;
     keep();
     db.spots = db.spots.filter(x => x !== name);
     db.lastSpot = '';
@@ -793,8 +822,8 @@ function renderHome() {
 
   const start = () => {
     const observer = obs.value.trim();
-    if (!observer) { obs.focus(); return alert('Enter your name.'); }
-    if (!spotSel.value) return alert('Select a spot.');
+    if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
+    if (!spotSel.value) return notify('Select a spot.');
     const chosenListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
@@ -823,8 +852,8 @@ function renderHome() {
             h('button', { onclick: () => shareSession(s) }, 'CSV'),
             h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
-            h('button', { class: 'del', onclick: () => {
-              if (confirm(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Download first if you want to keep it. Files already downloaded stay on your device.`)) {
+            h('button', { class: 'del', onclick: async () => {
+              if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Download first if you want to keep it. Files already downloaded stay on your device.`, 'Delete session', true)) {
                 deleteClips(notes.map(e => obsId(s, e)));
                 db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
               }
@@ -832,11 +861,11 @@ function renderHome() {
       })
     : h('p', { class: 'note' }, 'No finished sessions yet.');
 
-  const deleteAll = () => {
+  const deleteAll = async () => {
     const all = db.sessions.filter(s => s.end), n = all.length;
     const clips = all.flatMap(s => noteEvents(s).map(e => obsId(s, e)));
     const what = `${n === 1 ? 'the finished session' : `all ${n} finished sessions`}${clips.length ? ` and ${clips.length} voice note${clips.length === 1 ? '' : 's'}` : ''}`;
-    if (!confirm(`Delete ${what}? Download first if you want to keep them. This cannot be undone.`)) return;
+    if (!await ask(`Delete ${what}? Download first if you want to keep them. This cannot be undone.`, 'Delete all', true)) return;
     deleteClips(clips);
     db.sessions = db.sessions.filter(s => !s.end);
     save(); render();
@@ -995,7 +1024,7 @@ function renderSession(s) {
       if (i < 0) return;
       const e = s.events[i];
       if (e.note) {
-        if (!confirm('This sighting has a voice note. Remove both?')) return;
+        if (!await ask('This sighting has a voice note. Remove both?', 'Remove both', true)) return;
         deleteClips([obsId(s, e)]);
       }
       s.events.splice(i, 1);
@@ -1035,12 +1064,12 @@ function renderSession(s) {
     if (i < 0) view.picked.push({ tx, n }); else view.picked.splice(i, 1);
     drawList(); updateEditUi();
   };
-  const deletePicked = () => {
+  const deletePicked = async () => {
     const n = view.picked.length;
     if (!n) return;
     const names = view.picked.map(p => labelOf(data[p.tx].find(x => x.n === p.n), mode));
     const what = n <= 5 ? names.join(', ') : `${names.slice(0, 4).join(', ')} and ${n - 4} more`;
-    if (!confirm(`Delete ${n} species from ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`)) return;
+    if (!await ask(`Delete ${n} species from ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
     for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1053,8 +1082,8 @@ function renderSession(s) {
       renameOwn(s.listType, tx, it, n, c);
       save(); render();
     } });
-  const restoreAll = () => {
-    if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
+  const restoreAll = async () => {
+    if (!hiddenTotal() || !await ask(`Restore all ${hiddenTotal()} hidden species?`, 'Restore all')) return;
     delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
   };
 
@@ -1205,7 +1234,7 @@ function renderSession(s) {
 
   const end = async () => {
     if (saving) await noteSaved();
-    if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
+    if (!await ask(`End session at ${s.spot}?\n${s.events.length} individual${s.events.length === 1 ? '' : 's'} recorded`, 'End session')) return;
     s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; view.sessOpen = true; save(); render();
   };
 
