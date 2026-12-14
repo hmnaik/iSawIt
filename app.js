@@ -842,26 +842,18 @@ function renderHome() {
     save(); render();
   };
 
-  // Install help, only in the browser: a card at the top, and after "Not now" a small line at the bottom.
+  // Install help, only in the browser, at the end of the start screen.
   // iPadOS calls itself a Mac, hence the touch check. iPhone and iPad have no install window, so we show the steps.
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  const canInstall = !installed && (installPrompt || ios);
   const install = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); };
-  const iosSteps = ['Tap ', h('b', {}, 'Share'), ' in your browser, then ', h('b', {}, 'Add to Home Screen'), '.'];
-  const installCard = canInstall && !db.noInstallCard
-    ? h('div', { class: 'install' },
-      h('h2', {}, 'Install iSawIt'),
-      h('p', {}, 'Opens from your home screen like any app and works offline.'),
-      installPrompt
-        ? h('button', { class: 'addnew', onclick: install }, 'Install app')
-        : [h('p', { class: 'iossteps' }, iosSteps),
-          h('p', { class: 'note' }, 'Install before you start recording: the installed app keeps its own data. Already recorded something here? Export it first.')],
-      h('button', { class: 'link', onclick: () => { db.noInstallCard = true; save(); render(); } }, 'Not now'))
-    : null;
-  const installRow = !canInstall || installCard ? null
-    : installPrompt ? h('button', { class: 'link', onclick: install }, 'Install app')
-      : h('p', { class: 'note' }, 'To install: ', iosSteps);
+  const installRow = installed ? null
+    : installPrompt ? h('button', { class: 'primary install', onclick: install }, 'Install app')
+      : ios ? h('div', { class: 'install iosinstall' },
+        h('b', {}, 'Install app'),
+        h('p', {}, 'Tap ', h('b', {}, 'Share'), ', then ', h('b', {}, 'Add to Home Screen'), '.'),
+        h('p', { class: 'note' }, 'Do this before recording. Already recorded something here? Export it first.'))
+        : null;
 
   const b = t => h('b', {}, t);
   const li = (...x) => h('li', {}, ...x);
@@ -875,7 +867,7 @@ function renderHome() {
       li('Tap ', b('Start'), ' and wait for a position, such as ', b('GPS ±6 m'), '.'),
       li(b('Tap'), ' a species once for each animal you see. ', b('−'), ' undoes a tap.'),
       li('Tap ', b('End'), ', then ', b('save your data'), '.')),
-    topic('Before you go',
+    topic('Install as App',
       li('Install the app. Chrome: ', b('Install app'), '. iPhone: Share, then ', b('Add to Home Screen'), '.'),
       li('Open it once with internet. After that it works offline.'),
       li('Run a short test session with a voice note, and allow location and microphone.')),
@@ -920,8 +912,7 @@ function renderHome() {
   const tell = section('Using iSawIt? Tell us',
     boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(/\.$/, '').replace(' iSawIt', ' it'))),
     p('This opens your mail app with a message ready. Nothing is sent until you press Send there.'),
-    send,
-    p('Nothing happens? Write to ', b(mailTo), '.'));
+    send);
 
   const about = section('About',
     p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
@@ -942,7 +933,6 @@ function renderHome() {
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
-      installCard,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot'), ' ', removeSpotBtn),
