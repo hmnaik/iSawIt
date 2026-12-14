@@ -87,7 +87,7 @@ Good to know:
 
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
-- Each finished session has a **CSV** button. **Export all sessions (CSV)** exports everything.
+- Each finished session has a **CSV** button. **Export all sessions (CSV)** puts the sightings of all finished sessions in one CSV. It does not include voice notes: to keep those, use the download arrow on each session.
 - On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
 - The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with `sightings.csv` and an `audio` folder.
 - **Notes** appears if the session has voice notes. Play or delete them there.
