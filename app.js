@@ -401,7 +401,7 @@ async function startRec(s, e) {
       return refreshBar();
     }
     const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t));
-    const mr = r.mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, type ? { mimeType: type } : {}));
+    const mr = r.mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 64000 }, type ? { mimeType: type } : {}));
     const chunks = [];
     let timer = null;
     mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
