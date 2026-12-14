@@ -842,7 +842,7 @@ function renderHome() {
     save(); render();
   };
 
-  // Install help, only in the browser, at the end of the start screen.
+  // Install help, only in the browser, below Start session.
   // iPadOS calls itself a Mac, hence the touch check. iPhone and iPad have no install window, so we show the steps.
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -940,6 +940,7 @@ function renderHome() {
       customRow,
       advanced,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
+      installRow,
       // Folded like the sections below it, but open after ending a session, so that the export buttons are in view.
       h('details', { class: 'guide done', open: view.sessOpen, ontoggle: e => { view.sessOpen = e.target.open; } },
         h('summary', {}, `Finished sessions${done.length ? ` · ${done.length}` : ''}`),
@@ -948,7 +949,6 @@ function renderHome() {
           h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       guide, tell, about, privacy,
-      installRow,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 

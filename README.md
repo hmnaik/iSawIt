@@ -11,7 +11,7 @@ Everything is stored on your own device. There is no account and no server.
 ### Getting started
 1. Open the app's web address in your phone's browser.
 2. Optional: install it so it opens like a normal app.
-   - **Android / Chrome:** tap **Install app** at the end of the start screen, or use the browser menu.
+   - **Android / Chrome:** tap **Install app** below **Start session**, or use the browser menu.
    - **iPhone / iPad:** tap Share, then **Add to Home Screen**. Do this before you start recording: the installed app keeps its own data, separate from Safari.
 3. Use the same browser or installed app each time, because your data is stored there.
 
