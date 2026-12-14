@@ -66,7 +66,7 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you show Latin names. It is then upright instead of *italic*, so you can see what is missing.
 - To add the Latin name later, use **Rename** (see below), import a list that has both names, or add the species again with both names (this also counts one more).
-- In a new Custom list, also choose the group.
+- In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
 - In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.

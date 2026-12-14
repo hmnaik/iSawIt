@@ -350,9 +350,12 @@ function openImportDialog(onDone) {
 
 // ---------- species form (add and rename) ----------
 // onSave(group, common, latin) may return an error text to keep the form open. One of the two names is enough.
-function openSpeciesForm({ title, button, tx, common: c0, latin: l0, note, onSave }) {
-  const groupSel = tx ? null : h('select', {}, h('option', { value: '' }, 'Select group…'), allowedGroups().map(g => h('option', { value: g }, g)));
-  const group = () => tx || groupSel.value;
+// pickGroup: let the user choose the group; tx is then only the preselected one.
+function openSpeciesForm({ title, button, tx, pickGroup, common: c0, latin: l0, note, onSave }) {
+  const groupSel = pickGroup ? h('select', { 'aria-label': 'Group' }, tx ? null : h('option', { value: '' }, 'Select group…'),
+    [...new Set([...allowedGroups(), ...(tx ? [tx] : [])])].map(g => h('option', { value: g }, g))) : null;
+  if (groupSel) groupSel.value = tx || '';
+  const group = () => groupSel ? groupSel.value : tx;
   const field = value => h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', value });
   const common = field(c0), latin = field(l0);
   latin.className = 'latin';
@@ -382,9 +385,8 @@ function openSpeciesForm({ title, button, tx, common: c0, latin: l0, note, onSav
   // At the top of the screen and compact, so that the button stays above the phone's keyboard.
   const ov = h('div', { class: 'overlay top' },
     h('form', { class: 'dialog species', onsubmit: submit },
-      h('div', { class: 'dlghead' }, h('h2', {}, tx ? `${title} · ${tx}` : title),
+      h('div', { class: 'dlghead' }, h('h2', {}, groupSel ? title : `${title} · ${tx}`), groupSel,
         h('button', { class: 'link', type: 'button', onclick: () => ov.remove() }, 'Cancel')),
-      groupSel ? h('label', {}, 'Group', groupSel) : null,
       h('label', {}, 'Common name', common),
       h('label', {}, 'Latin name (optional)', latin),
       msg,
@@ -392,7 +394,7 @@ function openSpeciesForm({ title, button, tx, common: c0, latin: l0, note, onSav
       note ? h('p', { class: 'note' }, note) : null));
   document.body.append(ov);
   if (common.value) suggest();
-  (groupSel || (l0 && !c0 ? latin : common)).focus();
+  (!group() ? groupSel : l0 && !c0 ? latin : common).focus();
 }
 
 // ---------- wake lock (keep screen on during a session) ----------
@@ -745,22 +747,25 @@ function renderHome() {
   const keep = () => {
     db.observer = obs.value.trim();
     db.lastListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    db.lastSpot = spotSel.value;
     save();
   };
   const addSpot = () => {
     const name = (prompt('New spot name:') || '').trim();
     if (!name) return;
-    if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) { db.spots.push(name); save(); }
+    keep();
+    if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) db.spots.push(name);
     db.lastSpot = allSpots().find(x => x.toLowerCase() === name.toLowerCase());
-    keep(); render();
+    save(); render();
   };
   // Only spots the user added can be removed. Sessions store the spot name themselves, so they keep it.
   const removeSpot = () => {
     const name = spotSel.value;
     if (!db.spots.includes(name) || !confirm(`Remove ${name} from your spots? Past sessions keep it.`)) return;
+    keep();
     db.spots = db.spots.filter(x => x !== name);
     db.lastSpot = '';
-    keep(); render();
+    save(); render();
   };
   const removeSpotBtn = h('button', { class: 'link', onclick: removeSpot }, 'Remove spot');
   const syncSpot = () => { removeSpotBtn.style.display = db.spots.includes(spotSel.value) ? '' : 'none'; };
@@ -881,7 +886,7 @@ function renderHome() {
     p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
 
   root.replaceChildren(
-    h('header', {}, h('h1', {}, cfg.title || 'iSawIt')),
+    h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
@@ -1108,8 +1113,8 @@ function renderSession(s) {
   };
   const addSpecies = () => {
     const q = view.q.trim();
-    // A Custom list with no groups yet has no tab (tx is undefined): the form then asks for the group.
-    openSpeciesForm({ title: 'Add species', button: 'Add and count 1', tx: view.taxon,
+    // Custom: any group can be chosen, so a first species can also start a new tab.
+    openSpeciesForm({ title: 'Add species', button: 'Add and count 1', tx: view.taxon, pickGroup: isCustom,
       common: mode === 'common' ? q : '', latin: mode === 'latin' ? q : '', onSave: saveSpecies });
   };
 

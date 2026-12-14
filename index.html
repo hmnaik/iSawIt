@@ -15,6 +15,8 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui
 body{padding-bottom:env(safe-area-inset-bottom)}
 header{background:var(--g);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
 header h1{margin:0;font-size:20px}
+header.home{display:flex;align-items:center;gap:10px}
+header.home img{border-radius:9px;background:#fff}
 header.sticky{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px}
 header.sticky small{display:block;opacity:.9;font-size:13px}
 main{padding:16px;max-width:640px;margin:0 auto}
@@ -71,6 +73,8 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .dialog{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
 .overlay.top{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
 .species label{margin-bottom:10px}
+.species .dlghead h2{flex:none}
+.species .dlghead select{flex:1;min-width:0;padding:8px;font-size:16px;border:1px solid var(--bd);border-radius:8px;background:#fff}
 .species label input,.species label select{margin-top:4px;padding:10px 12px}
 .species .primary{padding:13px}
 .species .note{margin:0 0 8px}
