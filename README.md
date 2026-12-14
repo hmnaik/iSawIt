@@ -21,10 +21,10 @@ On the start screen, fill in:
 | Field | What it does |
 |---|---|
 | **Observer** | Your name. It is remembered for next time. |
-| **Spot** | Where you are. Use **+ Add spot** if yours is not listed. |
+| **Spot** | Where you are. Use **+ Add spot** if yours is not listed. **Remove spot** removes the selected spot if you added it yourself; past sessions keep it. |
 | **Species list** | Which species you will see (see below). |
-| **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV records both names when known. Latin names are shown in *italics*. |
-| **Voice note length** | Maximum length of a voice note: 15, 30 (default) or 60 seconds. It is remembered for next time. |
+| **Advanced settings: Species names** | Show **Common names** (default) or **Latin names**. This only changes what is displayed. The CSV records both names when known. Latin names are shown in *italics*. |
+| **Advanced settings: Voice note length** | Maximum length of a voice note: 15, 30 (default) or 60 seconds. It is remembered for next time. |
 
 Tap **Start session**. Allow location access (precise, if your phone asks) so that every sighting gets its own GPS position. The screen and GPS stay on while a session is running.
 
@@ -98,8 +98,9 @@ Good to know:
 - The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with `sightings.csv` and an `audio` folder.
 - **Notes** appears if the session has voice notes. Play or delete them there.
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
+- **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your Custom list, spots, hidden species and settings stay.
 
-**Export after every visit.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your Custom list and your hidden species.
+**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your Custom list and your hidden species.
 
 ### CSV columns
 | Column | Meaning |

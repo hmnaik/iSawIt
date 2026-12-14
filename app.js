@@ -705,7 +705,7 @@ function renderHome() {
     allSpots().map(sp => h('option', { value: sp }, sp)));
   spotSel.value = allSpots().includes(db.lastSpot) ? db.lastSpot : '';
 
-  const nameMode = db.lastNameMode === 'common' ? 'common' : 'latin';
+  const nameMode = db.lastNameMode === 'latin' ? 'latin' : 'common';
   const nameRadioCommon = h('input', { type: 'radio', name: 'namemode', value: 'common', checked: nameMode === 'common' });
   const nameRadioLatin = h('input', { type: 'radio', name: 'namemode', value: 'latin', checked: nameMode === 'latin' });
   const namePicker = h('div', { class: 'tools' },
@@ -713,7 +713,17 @@ function renderHome() {
     h('label', { class: 'chk' }, nameRadioLatin, 'Latin names'));
 
   const notePicker = h('div', { class: 'tools' }, NOTE_LENGTHS.map(n =>
-    h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'notesec', value: n, checked: n === noteSec(), onchange: () => { db.noteSec = n; save(); } }), `${n} s`)));
+    h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'notesec', value: n, checked: n === noteSec(), onchange: () => { db.noteSec = n; save(); syncAdvanced(); } }), `${n} s`)));
+  // Rarely changed choices. The current values stay visible while the section is closed.
+  const advSummary = h('summary', {});
+  const syncAdvanced = () => {
+    advSummary.textContent = `Advanced settings · ${nameRadioCommon.checked ? 'Common' : 'Latin'} names${canRecord() ? ` · ${noteSec()} s` : ''}`;
+  };
+  namePicker.addEventListener('change', () => { db.lastNameMode = nameRadioCommon.checked ? 'common' : 'latin'; save(); syncAdvanced(); });
+  syncAdvanced();
+  const advanced = h('details', { class: 'guide adv' }, advSummary,
+    h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
+    canRecord() ? h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Voice note length (maximum)'), notePicker) : null);
 
   const listType = ['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick';
   const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick' });
@@ -725,19 +735,37 @@ function renderHome() {
     h('label', { class: 'chk' }, listRadioCustom, 'Custom list (build your own)'));
 
   const customRow = h('p', {},
-    h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import custom list'), ' ',
+    h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import custom list'), ' ',
     h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
   const syncCustomRow = () => { customRow.style.display = listRadioCustom.checked ? '' : 'none'; };
   listPicker.addEventListener('change', syncCustomRow);
   syncCustomRow();
 
+  // Keeps what is already filled in when the screen is drawn again.
+  const keep = () => {
+    db.observer = obs.value.trim();
+    db.lastListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    save();
+  };
   const addSpot = () => {
     const name = (prompt('New spot name:') || '').trim();
     if (!name) return;
     if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) { db.spots.push(name); save(); }
     db.lastSpot = allSpots().find(x => x.toLowerCase() === name.toLowerCase());
-    render();
+    keep(); render();
   };
+  // Only spots the user added can be removed. Sessions store the spot name themselves, so they keep it.
+  const removeSpot = () => {
+    const name = spotSel.value;
+    if (!db.spots.includes(name) || !confirm(`Remove ${name} from your spots? Past sessions keep it.`)) return;
+    db.spots = db.spots.filter(x => x !== name);
+    db.lastSpot = '';
+    keep(); render();
+  };
+  const removeSpotBtn = h('button', { class: 'link', onclick: removeSpot }, 'Remove spot');
+  const syncSpot = () => { removeSpotBtn.style.display = db.spots.includes(spotSel.value) ? '' : 'none'; };
+  spotSel.addEventListener('change', syncSpot);
+  syncSpot();
 
   const start = () => {
     const observer = obs.value.trim();
@@ -780,72 +808,96 @@ function renderHome() {
       })
     : h('p', { class: 'note' }, 'No finished sessions yet.');
 
+  const deleteAll = () => {
+    const all = db.sessions.filter(s => s.end), n = all.length;
+    const clips = all.flatMap(s => noteEvents(s).map(e => obsId(s, e)));
+    const what = `${n === 1 ? 'the finished session' : `all ${n} finished sessions`}${clips.length ? ` and ${clips.length} voice note${clips.length === 1 ? '' : 's'}` : ''}`;
+    if (!confirm(`Delete ${what}? Download first if you want to keep them. This cannot be undone.`)) return;
+    deleteClips(clips);
+    db.sessions = db.sessions.filter(s => !s.end);
+    save(); render();
+  };
+
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const installRow = installPrompt
     ? h('button', { class: 'link', onclick: async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); } }, 'Install app')
     : (ios && !navigator.standalone ? h('p', { class: 'note' }, 'To install: tap Share, then “Add to Home Screen”.') : null);
 
   const b = t => h('b', {}, t);
-  const guide = h('details', { class: 'guide' },
-    h('summary', {}, 'How to use iSawIt'),
-    h('h3', {}, 'Before you go'),
-    h('ol', {},
-      h('li', {}, 'Enter your name and pick your spot (', b('+ Add spot'), ' to create it).'),
-      h('li', {}, 'Choose a species list: ', b('Quick'), ' (short list of common species), ', b('Full checklist'),
-        ' (every species in the Panama (BCI) example checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
-      h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV records both when known. Latin names are in ', h('i', {}, 'italics'), '.'),
-      h('li', {}, 'Tap ', b('Start session'), '. Allow location (precise) if asked, so every tap gets its own GPS position.')),
-    h('h3', {}, 'In the field'),
-    h('ul', {},
-      h('li', {}, 'Pick a group tab (the built-in lists have ' + joinOr(groupNames()) + '; a Custom list shows only the groups you have filled) and ', b('tap a species once per individual'), '.'),
-      h('li', {}, 'The header shows the GPS status. Wait for something like ', b('GPS ±6 m'), ' before the first tap, and again after the phone was locked. With ',
-        b('GPS searching'), ' taps still count, but the position may be old or missing.'),
-      h('li', {}, b('Voice note (optional):'), ' after each tap a bar at the bottom shows that sighting. Press the microphone, wait for the vibration, speak, and press ', b('■'),
-        ' to stop. It also stops and saves at the time limit or when you do anything else in the app, except scrolling. ', b('▶'), ' plays it, ', b('✕'), ' removes the note but keeps the sighting.'),
-      h('li', {}, 'Voice notes stay on this device until you download them. Set their maximum length on this screen. The first one asks for microphone permission, so make a test note before you go.'),
-      h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
-      h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
-      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in. A species without a Latin name is shown upright, not in italics.'),
-      h('li', {}, 'Switch names at any time with ', b('Show Latin names'), ' or ', b('Show common names'), ' at the bottom of the list. This applies to the current session only.')),
-    h('h3', {}, 'Tidy the list'),
-    h('ul', {},
-      h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
-        b('Restore all'), ' undoes everything; ', b('Done'), ' returns to recording.'),
-      h('li', {}, 'Species you added yourself (all of a Custom list, or hand-added ones in Quick/Full) also show ', b('Delete'), ', which removes them for good. Built-in species can only be hidden.'),
-      h('li', {}, 'A species already recorded in this session cannot be hidden. Undo its count first.')),
-    h('h3', {}, 'Custom list: import and export'),
-    h('ul', {},
-      h('li', {}, b('Import list'), ' (start screen with Custom selected, or the bottom of a Custom list) takes a file or pasted text, one species per line: ',
-        b('taxon, latin name, common name'), ' (common name optional; taxon is ' + joinOr(allowedGroups()) + '). A group tab appears once it has a species and disappears when you delete its last one. If any line is wrong, nothing is imported and the message names the line.'),
-      h('li', {}, b('Export my list'), ' saves the same format, to back up or share with other devices.')),
-    h('h3', {}, 'When you finish'),
-    h('ol', {},
-      h('li', {}, 'Tap ', b('End'), ' and confirm.'),
-      h('li', {}, 'Tap ', b('CSV'), ' next to the session, or ', b('Export all sessions'), '. On a phone, choose where to send it (email, Drive, etc.).'),
-      h('li', {}, 'The download arrow saves the session on this device: a CSV, or a ZIP with the CSV and audio files if it has voice notes. ', b('Notes'), ' lets you play or delete them.'),
-      h('li', {}, b('Export after every visit.'), ' Your data is stored only on this device; clearing browser data or uninstalling the app erases it.')),
-    h('h3', {}, 'Tips'),
-    h('ul', {},
-      h('li', {}, 'Install it to your home screen (Chrome: ', b('Install app'), '; iPhone: Share, then ', b('Add to Home Screen'), ') so it opens like an app and works offline.'),
-      h('li', {}, 'The screen and GPS stay on during a session, which uses battery. Lock the phone during long breaks: GPS pauses, and restarts when you return to the app.')));
+  const li = (...x) => h('li', {}, ...x);
+  const p = (...x) => h('p', {}, ...x);
+  const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
+  const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
+  const topic = (title, ...x) => h('details', { class: 'topic' }, h('summary', {}, title), h('ul', {}, ...x));
+  const guide = section('How to use iSawIt',
+    h('ol', { class: 'steps' },
+      li(b('Set up: '), 'enter your name, spot and species list.'),
+      li(b('Start'), ' and wait for a position, for example ', b('GPS ±6 m'), '.'),
+      li(b('Tap'), ' a species once for each animal you see. ', b('−'), ' undoes a tap.'),
+      li(b('End'), ' and export your data.')),
+    topic('Species lists',
+      li(b('Quick'), ' is a short list, ', b('Full'), ' has every species of the built-in lists (' + joinOr(groupNames()) + '), and ', b('Custom'), ' is your own list, kept for next time.'),
+      li(b('Search'), ' finds a species. ', b('Seen'), ' shows only what you have recorded.')),
+    topic('Names and adding species',
+      li('Tap ', b('+ Add species'), ' below the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in.'),
+      li(b('Show Latin names'), ' below the list switches the names for this session. Choose the usual setting under ', b('Advanced settings'), '.'),
+      li('Latin names are in ', h('i', {}, 'italics'), '. A name that is not in italics has no Latin name yet.')),
+    topic('Hide, delete or rename species',
+      li('Use the buttons below the species list.'),
+      li(b('Hide'), ': tap to hide, tap again to show. Nothing is deleted.'),
+      li(b('Delete'), ': select one or more of your own species, then confirm once.'),
+      li(b('Rename'), ': tap one of your own species and correct it. Past sessions keep the old name.'),
+      li('A species counted in this session cannot be hidden or deleted. Built-in species can only be hidden.')),
+    topic('Voice notes',
+      li('After a tap, press the microphone at the bottom, wait for the vibration and speak. ', b('■'), ' stops and saves. Anything else you do in the app, except scrolling, also stops it.'),
+      li(b('▶'), ' plays the note. ', b('✕'), ' removes it but keeps the sighting.'),
+      li('Make a test note before you go, because the first one asks for permission.')),
+    topic('GPS and battery',
+      li('Every tap saves where you are standing. With ', b('GPS searching'), ' taps still count, but the position may be old or missing.'),
+      li('The screen and GPS stay on during a session. Lock the phone during long breaks, and wait for GPS again afterwards.')),
+    topic('Import and export a Custom list',
+      li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
+      li('The first line must be ', b(LIST_HEADER), '. Then one species per line; one of the two names is enough. ', b('Download template'), ' gives an example.'),
+      li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
+    topic('Save your data',
+      li(b('CSV'), ' shares the sightings (email, Drive and so on). The download arrow saves everything on this device, including voice notes.'),
+      li(b('Export after every session.'), ' Clearing the browser data or uninstalling the app erases everything.')),
+    topic('Install the app',
+      li('Chrome: ', b('Install app'), '. iPhone: Share, then ', b('Add to Home Screen'), '. It then opens like any app and works offline.')));
+
+  const about = section('About',
+    p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
+    p('Developed by Dr. Hemal Naik (', link('www.hemalnaik.com'), ').'),
+    p(b('Test version. '), 'Please check your data and export it after every session. Found a problem or have an idea? Get in touch through the website above.'),
+    p(b('Free to use and adapt '), 'for research and private use, not for commercial use. The source code is at ', link('github.com/hmnaik/iSawIt'), '. You are welcome to make a version for your own region or species.'));
+
+  const privacy = section('Privacy & data',
+    p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
+    p(b('Location and microphone '), 'are used only by the app on your phone. Your position is saved with your sightings, on the phone, and only during a session. The microphone is on only while you record a voice note. Counting works without either.'),
+    p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not collect your IP address. As with any website, the company that hosts the app files sees an IP address when your phone loads or updates the app. It does not get your sightings.'),
+    p(b('Sharing is your choice. '), 'Exported files can contain your name, exact locations and voices, so check them first. Ask people before recording them, and take care with the locations of sensitive species.'),
+    p(b('Contributing data is voluntary. '), 'Contact us first, and we will explain how it would be used.'),
+    p(b('Deleting: '), 'delete sessions in the app, or clear the site data in your browser to remove everything. Files you already exported are not affected.'),
+    p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
 
   root.replaceChildren(
     h('header', {}, h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
-      h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot')),
+      h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot'), ' ', removeSpotBtn),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species list'), listPicker),
-      h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
-      canRecord() ? h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Voice note length'), notePicker) : null,
       customRow,
+      advanced,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
-      guide,
       h('h2', {}, 'Finished sessions'),
       history,
-      done.length ? h('p', {}, h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)')) : null,
+      done.length ? h('div', { class: 'allrow' },
+        h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)'),
+        h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null,
+      guide, about, privacy,
       installRow,
-      h('p', { class: 'note' }, 'Data is stored on this device only. Export the CSV after each visit.')));
+      h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 
 function renderSession(s) {
