@@ -890,6 +890,21 @@ function renderHome() {
       li(b('Export all sessions'), ' makes one CSV, without voice notes.'),
       li('Clearing browser data or uninstalling ', b('erases everything'), '.')));
 
+  // Opens the user's own mail app with a prepared message; the app itself sends nothing.
+  // The address is put together here so that simple spam crawlers do not find it in the source.
+  const mailTo = ['techbirder', 'gmail.com'].join('@');
+  const choices = ['I am using iSawIt.', 'I want to contribute data.', 'I want to be a beta tester.'];
+  const boxes = choices.map(value => h('input', { type: 'checkbox', value, onchange: () => { send.disabled = !boxes.some(x => x.checked); } }));
+  const send = h('button', { class: 'primary', disabled: true, onclick: () => {
+    const body = ['Hello,', ...boxes.filter(x => x.checked).map(x => '- ' + x.value), '', 'Anything to add:', ''].join('\r\n');
+    location.href = `mailto:${mailTo}?subject=iSawIt&body=${encodeURIComponent(body)}`;
+  } }, 'Send email');
+  const tell = section('Using iSawIt? Tell us',
+    boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(/\.$/, '').replace(' iSawIt', ' it'))),
+    p('This opens your mail app with a message ready. Nothing is sent until you press Send there.'),
+    send,
+    p('Nothing happens? Write to ', b(mailTo), '.'));
+
   const about = section('About',
     p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
     p('Developed by Dr. Hemal Naik (', link('www.hemalnaik.com'), ').'),
@@ -902,6 +917,7 @@ function renderHome() {
     p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not collect your IP address. As with any website, the company that hosts the app files sees an IP address when your phone loads or updates the app. It does not get your sightings.'),
     p(b('Sharing is your choice. '), 'Exported files can contain your name, exact locations and voices, so check them first. Ask people before recording them, and take care with the locations of sensitive species.'),
     p(b('Contributing data is voluntary. '), 'Contact us first, and we will explain how it would be used.'),
+    p(b('If you email us, '), 'we receive your email address and what you write. We use them only to reply or to send what you asked for.'),
     p(b('Deleting: '), 'delete sessions in the app, or clear the site data in your browser to remove everything. Files you already exported are not affected.'),
     p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
 
@@ -922,7 +938,7 @@ function renderHome() {
         done.length ? h('div', { class: 'allrow' },
           h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
-      guide, about, privacy,
+      guide, tell, about, privacy,
       installRow,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
