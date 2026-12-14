@@ -842,10 +842,26 @@ function renderHome() {
     save(); render();
   };
 
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const installRow = installPrompt
-    ? h('button', { class: 'link', onclick: async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); } }, 'Install app')
-    : (ios && !navigator.standalone ? h('p', { class: 'note' }, 'To install: tap Share, then “Add to Home Screen”.') : null);
+  // Install help, only in the browser: a card at the top, and after "Not now" a small line at the bottom.
+  // iPadOS calls itself a Mac, hence the touch check. iPhone and iPad have no install window, so we show the steps.
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const canInstall = !installed && (installPrompt || ios);
+  const install = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); };
+  const iosSteps = ['Tap ', h('b', {}, 'Share'), ' in your browser, then ', h('b', {}, 'Add to Home Screen'), '.'];
+  const installCard = canInstall && !db.noInstallCard
+    ? h('div', { class: 'install' },
+      h('h2', {}, 'Install iSawIt'),
+      h('p', {}, 'Opens from your home screen like any app and works offline.'),
+      installPrompt
+        ? h('button', { class: 'addnew', onclick: install }, 'Install app')
+        : [h('p', { class: 'iossteps' }, iosSteps),
+          h('p', { class: 'note' }, 'Install before you start recording: the installed app keeps its own data. Already recorded something here? Export it first.')],
+      h('button', { class: 'link', onclick: () => { db.noInstallCard = true; save(); render(); } }, 'Not now'))
+    : null;
+  const installRow = !canInstall || installCard ? null
+    : installPrompt ? h('button', { class: 'link', onclick: install }, 'Install app')
+      : h('p', { class: 'note' }, 'To install: ', iosSteps);
 
   const b = t => h('b', {}, t);
   const li = (...x) => h('li', {}, ...x);
@@ -863,9 +879,16 @@ function renderHome() {
       li('Install the app. Chrome: ', b('Install app'), '. iPhone: Share, then ', b('Add to Home Screen'), '.'),
       li('Open it once with internet. After that it works offline.'),
       li('Run a short test session with a voice note, and allow location and microphone.')),
-    topic('Finding and adding species',
-      li(b('Quick'), ' is a short list, ', b('Full'), ' has all built-in species, ', b('Custom'), ' is your own list.'),
-      li('Built-in species are for ', b('STRI, Panama'), ' (Barro Colorado Island). Working elsewhere? Use ', b('Custom list'), ' with your own species.'),
+    topic('Species lists',
+      li('This app\'s built-in list is the ', b('STRI, Panama'), ' species list (Barro Colorado Island).'),
+      li(b('Quick'), ' is a short list from it, ', b('Full'), ' has all of it, ', b('Custom'), ' is your own list.'),
+      li('Working elsewhere? Use ', b('Custom list'), ' with your own species.')),
+    topic('Import and export a Custom list',
+      li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
+      li('Write one species per line: taxon, common name, latin name. One of the two names is enough.'),
+      li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
+      li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
+    topic('Names and adding species',
       li(b('Search'), ' finds a species. ', b('Seen'), ' shows only what you have recorded.'),
       li('Not listed? Tap ', b('+ Add species'), ' and enter the common name, Latin name or both.'),
       li('Latin names are in ', h('i', {}, 'italics'), '. ', b('Switch to Latin names'), ' changes this session only.')),
@@ -880,11 +903,6 @@ function renderHome() {
     topic('GPS and battery',
       li('Every tap saves your position. During ', b('GPS searching'), ' it may be old or missing.'),
       li('Lock the phone during long breaks, then wait for GPS again.')),
-    topic('Import and export a Custom list',
-      li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
-      li('Write one species per line: taxon, common name, latin name. One of the two names is enough.'),
-      li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
-      li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
     topic('Save your data',
       li(b('CSV'), ' shares one session. The download arrow saves it with its voice notes.'),
       li(b('Export all sessions'), ' makes one CSV, without voice notes.'),
@@ -924,6 +942,7 @@ function renderHome() {
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
+      installCard,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot'), ' ', removeSpotBtn),
@@ -1218,6 +1237,7 @@ function renderSession(s) {
 
 // ---------- boot ----------
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!db.active) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; if (!db.active) render(); });
 
 async function boot() {
   try {
