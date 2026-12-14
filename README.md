@@ -38,7 +38,7 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
-- **Show Latin names** / **Show common names** at the bottom of the list switches the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
+- **Switch to Latin names** / **Switch to common names** at the bottom of the list changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 
 ### GPS positions
@@ -64,7 +64,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
-- Without a Latin name, the common name is used everywhere, also when you show Latin names. It is then upright instead of *italic*, so you can see what is missing.
+- Without a Latin name, the common name is used everywhere, also when you switch to Latin names. It is then upright instead of *italic*, so you can see what is missing.
 - To add the Latin name later, use **Rename** (see below), import a list that has both names, or add the species again with both names (this also counts one more).
 - In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
@@ -72,9 +72,10 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
 
 ### Importing and exporting your Custom list
-Select **Custom list** on the start screen, then tap **Import custom list**. Choose a CSV/TXT file or paste text. **Download template** gives an example.
-- The first line must be the header `taxon,common name,latin name`. The paste box already contains it. Without a header nothing is imported. The header tells the app which column is which, so lists exported by older versions (Latin name first) still work.
-- Below it, one species per line. One of the two names is enough. Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+Select **Custom list** on the start screen, then tap **Import custom list**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
+- One species per line: taxon, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
+- A file must start with the header `taxon,common name,latin name`; without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
+- Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
@@ -92,7 +93,7 @@ Good to know:
 - Adding a hidden species again makes it visible.
 
 ### Ending a session and exporting
-- Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
+- Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen, which opens so that you can export straight away. At other times, tap it to open it; the number shows how many sessions it holds.
 - Each finished session has a **CSV** button. **Export all sessions (CSV)** puts the sightings of all finished sessions in one CSV. It does not include voice notes: to keep those, use the download arrow on each session.
 - On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
 - The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with `sightings.csv` and an `audio` folder.

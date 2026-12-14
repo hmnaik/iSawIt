@@ -6,7 +6,7 @@ const root = document.getElementById('app');
 
 let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {}, extraGroups: [] };
 let db = loadDb();
-let view = { taxon: null, q: '', seenOnly: false, edit: '', picked: [] };   // edit: '', 'hide', 'delete' or 'rename'; picked: [{tx, n}] to delete
+let view = { taxon: null, q: '', seenOnly: false, edit: '', picked: [], sessOpen: false };   // edit: '', 'hide', 'delete' or 'rename'; picked: [{tx, n}] to delete
 let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
@@ -224,10 +224,18 @@ const sortGroups = names => {
 // Custom list groups that actually hold species (a group with no species has no tab).
 const customGroups = () => sortGroups(Object.keys(db.myList).filter(k => (db.myList[k] || []).length));
 const LIST_HEADER = 'taxon,common name,latin name';
-const listTemplate = () => {
-  const g = allowedGroups();
-  return LIST_HEADER + '\r\n' + (g.length ? g : ['Group']).map((x, i) => `${x},Common name,${i ? '' : 'Genus species'}`).join('\r\n') + '\r\n';
+// One example per group for the template and the paste box. A group without one here gets its first built-in species.
+const EXAMPLES = {
+  Bats: ['Vampire Bat', 'Desmodus rotundus'], Birds: ['Keel-billed Toucan', 'Ramphastos sulfuratus'],
+  Mammals: ['Mantled Howler', 'Alouatta palliata'], Insects: ['Leafcutter Ant', 'Atta colombica'],
+  Butterflies: ['Blue Morpho', 'Morpho helenor'], Plants: ['Kapok Tree', 'Ceiba pentandra'], Fish: ['Guppy', 'Poecilia reticulata'],
+  Amphibians: ['Cane Toad', 'Rhinella marina'], Reptiles: ['Green Iguana', 'Iguana iguana'] };
+const exampleOf = g => {
+  const it = builtIn(g).find(x => x.c);
+  return EXAMPLES[g] || (it ? [it.c, it.n] : ['Common name', 'Genus species']);
 };
+const exampleLines = () => allowedGroups().map(g => [g, ...exampleOf(g)].map(csvCell).join(','));
+const listTemplate = () => [LIST_HEADER, ...exampleLines()].join('\r\n') + '\r\n';
 
 // Returns { rows: [{line, cells}] }; handles quotes, BOM, CRLF, and , ; or tab separators.
 function parseDelimited(text) {
@@ -259,24 +267,19 @@ function parseDelimited(text) {
   return rows.filter(r => r.cells.some(c => c));
 }
 
-// The header row is required: it tells which column is which, so lists in the older column order still import correctly.
+// A file needs the header row: it tells which column is which, so lists in the older column order still import correctly.
+// Text typed or pasted into the box may leave it out; the columns are then in the order of LIST_HEADER.
 const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' '));
-const isHeader = r => !!r && headerCells(r)[0] === 'taxon';
+const isHeader = r => !!r && headerCells(r).includes('taxon');
 // Validates everything first. Returns { error } or { items: [{tx, c, l}] }.
-function parseListText(text) {
-  // The paste box starts with our header. Drop it if the pasted text brings its own, or give it the pasted separator.
-  text = text.replace(/^\s*taxon[^\n]*\n(?=\s*"?taxon)/i, '');
-  const [first, second] = text.split(/\r\n|\n|\r/).filter(x => x.trim());
-  if (first && second && first.trim() === LIST_HEADER) {
-    const sep = second.includes('\t') ? '\t' : (second.includes(';') && !second.includes(',') ? ';' : ',');
-    text = text.replace(LIST_HEADER, LIST_HEADER.split(',').join(sep));
-  }
-  const rows = parseDelimited(text);
-  const cols = rows.length ? headerCells(rows[0]) : [];
-  const [ct, cc, cl] = LIST_HEADER.split(',').map(x => cols.indexOf(x));
-  if (ct < 0 || cc < 0 || cl < 0) return { error: `The first line must be the header: ${LIST_HEADER}. Nothing was imported. Download the template for an example.` };
-  rows.shift();
-  if (!rows.length) return { error: 'No species found below the header. Nothing was imported.' };
+function parseListText(text, isFile) {
+  const rows = parseDelimited(text), names = LIST_HEADER.split(',');
+  const hasHeader = isHeader(rows[0]);
+  const cols = hasHeader ? headerCells(rows[0]) : isFile ? [] : names;
+  const [ct, cc, cl] = names.map(x => cols.indexOf(x));
+  if (ct < 0 || cc < 0 || cl < 0) return { noHeader: true, error: `The first line ${isFile ? 'of the file ' : ''}must be: ${LIST_HEADER}. Nothing was imported. Download the template for an example.` };
+  if (hasHeader) rows.shift();
+  if (!rows.length) return { error: 'No species found. Nothing was imported.' };
   const items = [];
   for (const r of rows) {
     const t = r.cells[ct] || '', c = r.cells[cc] || '', l = r.cells[cl] || '';
@@ -321,17 +324,24 @@ function exportMyList() {
 
 function openImportDialog(onDone) {
   const g = allowedGroups();
-  const ta = h('textarea', { rows: 8, 'aria-label': 'Paste species list' });
-  ta.value = LIST_HEADER + '\n';
-  const msg = h('p', { class: 'note' });
+  if (!g.length) return alert('This version has no species groups.');
+  const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: exampleLines().join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
+  const msg = h('p', { class: 'note', role: 'status' });
+  const say = (text, err) => { msg.className = err ? 'note err' : 'note'; msg.textContent = text; };
   const close = () => ov.remove();
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { ta.value = await f.text(); msg.textContent = `Loaded ${f.name}. Tap Import.`; } catch (err) { msg.textContent = 'Could not read that file.'; }
+    let text;
+    try { text = await f.text(); } catch (err) { return say('Could not read that file.', true); }
+    e.target.value = '';   // so that the same file can be chosen again after correcting it
+    const r = parseListText(text, true);
+    if (r.noHeader) return say(r.error, true);
+    ta.value = text;       // other mistakes can be corrected in the box
+    if (r.error) say(r.error, true); else say(`Loaded ${f.name}. Tap Import.`);
   } });
   const doImport = () => {
     const r = parseListText(ta.value);
-    if (r.error) { msg.textContent = r.error; msg.className = 'note err'; return; }
+    if (r.error) return say(r.error, true);
     const { added, updated, skipped } = importListItems(r.items);
     close(); alert(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
     onDone && onDone();
@@ -339,12 +349,15 @@ function openImportDialog(onDone) {
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
       h('h2', {}, 'Import custom list'),
-      h('p', { class: 'note' }, 'Keep the first line (the header). Below it, one species per line: taxon, common name, latin name. One of the two names is enough. Taxon must be ' + joinOr(g) + '.'),
-      file, ta, msg,
+      h('label', {}, 'From a file', file),
+      h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
+      h('label', {}, 'Or type or paste species', ta),
+      h('p', { class: 'note' }, 'One species per line: taxon, common name, latin name. One name is enough; with only a Latin name, write ', h('b', {}, `${g[0]},,${exampleOf(g[0])[1]}`), '. Taxon must be ' + joinOr(g) + '.'),
+      msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
         h('button', { class: 'link', onclick: close }, 'Cancel'),
-        h('button', { class: 'link', onclick: () => shareFile(listTemplate(), 'isawit_list_template.csv') }, 'Download template'))));
+        h('button', { class: 'link', onclick: () => { saveFile(new Blob([listTemplate()], { type: 'text/csv' }), 'isawit_list_template.csv'); say('Downloading isawit_list_template.csv. Replace the examples with your own species.'); } }, 'Download template'))));
   document.body.append(ov);
 }
 
@@ -719,7 +732,7 @@ function renderHome() {
   // Rarely changed choices. The current values stay visible while the section is closed.
   const advSummary = h('summary', {});
   const syncAdvanced = () => {
-    advSummary.textContent = `Advanced settings · ${nameRadioCommon.checked ? 'Common' : 'Latin'} names${canRecord() ? ` · ${noteSec()} s` : ''}`;
+    advSummary.textContent = `Advanced settings · ${nameRadioCommon.checked ? 'Common' : 'Latin'} names${canRecord() ? ` · ${noteSec()}\u00a0s` : ''}`;
   };
   namePicker.addEventListener('change', () => { db.lastNameMode = nameRadioCommon.checked ? 'common' : 'latin'; save(); syncAdvanced(); });
   syncAdvanced();
@@ -845,7 +858,7 @@ function renderHome() {
       li(b('Search'), ' finds a species. ', b('Seen'), ' shows only what you have recorded.')),
     topic('Names and adding species',
       li('Tap ', b('+ Add species'), ' below the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in.'),
-      li(b('Show Latin names'), ' below the list switches the names for this session. Choose the usual setting under ', b('Advanced settings'), '.'),
+      li(b('Switch to Latin names'), ' below the list changes the names for this session. Choose the usual setting under ', b('Advanced settings'), '.'),
       li('Latin names are in ', h('i', {}, 'italics'), '. A name that is not in italics has no Latin name yet.')),
     topic('Hide, delete or rename species',
       li('Use the buttons below the species list.'),
@@ -862,7 +875,8 @@ function renderHome() {
       li('The screen and GPS stay on during a session. Lock the phone during long breaks, and wait for GPS again afterwards.')),
     topic('Import and export a Custom list',
       li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
-      li('The first line must be ', b(LIST_HEADER), '. Then one species per line; one of the two names is enough. ', b('Download template'), ' gives an example.'),
+      li('Write one species per line: taxon, common name, latin name. One of the two names is enough.'),
+      li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
       li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
     topic('Save your data',
       li(b('CSV'), ' shares the sightings (email, Drive and so on). The download arrow saves everything on this device, including voice notes.'),
@@ -895,11 +909,13 @@ function renderHome() {
       customRow,
       advanced,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
-      h('h2', {}, 'Finished sessions'),
-      history,
-      done.length ? h('div', { class: 'allrow' },
-        h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)'),
-        h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null,
+      // Folded like the sections below it, but open after ending a session, so that the export buttons are in view.
+      h('details', { class: 'guide done', open: view.sessOpen, ontoggle: e => { view.sessOpen = e.target.open; } },
+        h('summary', {}, `Finished sessions${done.length ? ` · ${done.length}` : ''}`),
+        history,
+        done.length ? h('div', { class: 'allrow' },
+          h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)'),
+          h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       guide, about, privacy,
       installRow,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
@@ -1085,7 +1101,7 @@ function renderSession(s) {
           h('button', { class: 'link', onclick: () => setEdit('hide') }, n ? `Hide · ${n} hidden` : 'Hide'), ' ',
           own ? [h('button', { class: 'link', onclick: () => setEdit('delete') }, 'Delete'), ' ',
             h('button', { class: 'link', onclick: () => setEdit('rename') }, 'Rename')] : null),
-        h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Show Latin names' : 'Show common names')));
+        h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Switch to Latin names' : 'Switch to common names')));
     }
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);
@@ -1159,7 +1175,7 @@ function renderSession(s) {
   const end = async () => {
     if (saving) await noteSaved();
     if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
-    s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; save(); render();
+    s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; view.sessOpen = true; save(); render();
   };
 
   root.replaceChildren(
