@@ -65,31 +65,31 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you show Latin names. It is then upright instead of *italic*, so you can see what is missing.
-- To add the Latin name later, add the species again with both names. This also updates its sightings in the current session (and counts one more). Finished sessions do not change.
+- To add the Latin name later, use **Rename** (see below), import a list that has both names, or add the species again with both names (this also counts one more).
 - In a new Custom list, also choose the group.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
 - In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
 
 ### Importing and exporting your Custom list
-Use **Import custom list** on the start screen (with Custom selected) or **Import list** at the bottom of a Custom session list. Choose a CSV/TXT file or paste text. **Download template** gives an example.
-- One species per line: `taxon, latin name, common name`. The common name is optional. Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). A header row is skipped. Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
-- A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and name the group.
+Select **Custom list** on the start screen, then tap **Import custom list**. Choose a CSV/TXT file or paste text. **Download template** gives an example.
+- The first line must be the header `taxon,common name,latin name`. The paste box already contains it. Without a header nothing is imported. The header tells the app which column is which, so lists exported by older versions (Latin name first) still work.
+- Below it, one species per line. One of the two names is enough. Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+- A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
-- Species already in your list (same Latin name) are skipped, a missing common name is filled in, and a summary shows "Added N, skipped M duplicates".
-- **Export my list** writes the same format, to back up the list or share it with other devices.
+- Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
+- **Export my list** writes the same format, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
-### Hiding species you don't need (Edit list)
-Long lists get unwieldy. You can hide species without deleting anything.
-1. Scroll to the bottom of the list and tap **Edit list**. If something is already hidden, it reads **Edit list · N hidden**.
-2. A green bar appears at the top. **Tap a species to hide it.** Tap a hidden (dimmed) species to show it again.
-3. **Restore all** brings every hidden species back. **Done** returns to recording.
+### Hide, Delete and Rename
+These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
+- **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and Custom.
+- **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records.
+- **Rename:** tap a species, correct its names and tap **Save**. The sightings of the current session get the new name too. Past sessions keep the old name.
 
 Good to know:
-- A species with a count above 0 in the current session cannot be hidden. Undo its records with **−** first.
-- Hiding is remembered separately for Quick, Full and Custom, so hiding a species in Quick does not affect Full.
+- Delete and Rename work on every species in a Custom list. In Quick and Full they work only on species you added yourself, and appear only if there are any. Built-in species can only be hidden.
+- A species already counted in the current session cannot be hidden or deleted. Undo its records with **−** first.
 - Adding a hidden species again makes it visible.
-- **Delete:** species you added yourself (everything in a Custom list, or hand-added species in Quick/Full, which are shared by both) show a red **Delete** button in Edit mode. It removes them permanently after a confirmation; past sessions keep their records. Built-in species can only be hidden. A species with records in the current session cannot be deleted.
 
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen.
@@ -126,7 +126,7 @@ Count individuals per species by summing rows, for example with a pivot table.
 ### Troubleshooting
 - **Update not showing:** the app opens the saved copy first and updates in the background, so reload once or twice (or close and reopen the installed app). If it still looks old, clear the site's cached files, but export first, because clearing all site data also erases your sessions.
 - **"Could not save" message:** storage is full or blocked. Export your data immediately.
-- **Species missing:** check **Edit list** for hidden species, or clear the search box.
+- **Species missing:** tap **Hide** to see hidden species, or clear the search box.
 
 ---
 

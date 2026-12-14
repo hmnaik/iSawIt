@@ -6,7 +6,7 @@ const root = document.getElementById('app');
 
 let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {}, extraGroups: [] };
 let db = loadDb();
-let view = { taxon: null, q: '', seenOnly: false, edit: false };
+let view = { taxon: null, q: '', seenOnly: false, edit: '', picked: [] };   // edit: '', 'hide', 'delete' or 'rename'; picked: [{tx, n}] to delete
 let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
@@ -124,6 +124,38 @@ const eventSpecies = e => ({ n: e.sp, c: e.c ?? (knownSpecies(e.tx, e.sp) || {})
 const speciesKey = e => (e.c && sameText(e.sp, e.c) ? e.tx + '|' : '') + e.sp;
 const countSpecies = s => new Set(s.events.map(speciesKey)).size;
 
+// ---------- changing the user's own species ----------
+// list: 'custom' (db.myList) or anything else (db.custom, shared by Quick and Full). Hidden flags are kept per list type.
+const hiddenTypes = list => (list === 'custom' ? ['custom'] : ['quick', 'full']);
+// Older sightings have no common name of their own: store it before the species changes, so past sessions stay as they are.
+function freezeCommon(tx, n) {
+  for (const s of db.sessions) for (const e of s.events) if (e.c === undefined && e.tx === tx && e.sp === n) e.c = eventSpecies(e).c;
+}
+// Renames a species, with its sightings in the running session. Finished sessions keep the old name.
+function renameOwn(list, tx, it, n, c) {
+  const old = it.n, s = activeSession();
+  freezeCommon(tx, old);
+  it.n = n;
+  if (c) it.c = c; else delete it.c;
+  if (s) for (const e of s.events) if (e.tx === tx && e.sp === old) { e.sp = n; e.c = c || (knownSpecies(tx, n) || {}).c || ''; }
+  for (const t of hiddenTypes(list)) {
+    const names = (db.hidden[t] || {})[tx];
+    if (names) db.hidden[t][tx] = names.map(x => sameText(x, old) ? n : x);
+  }
+}
+function deleteOwn(list, tx, n) {
+  const store = list === 'custom' ? db.myList : db.custom;
+  freezeCommon(tx, n);
+  store[tx] = (store[tx] || []).filter(x => !sameText(x.n, n));
+  if (!store[tx].length) delete store[tx];   // an empty Custom group loses its tab
+  for (const t of hiddenTypes(list)) {
+    const names = (db.hidden[t] || {})[tx];
+    if (!names) continue;
+    db.hidden[t][tx] = names.filter(x => !sameText(x, n));
+    if (!db.hidden[t][tx].length) delete db.hidden[t][tx];
+  }
+}
+
 // ---------- export ----------
 function csvCell(v) {
   if (typeof v === 'number') return String(v);      // keep negative coordinates numeric
@@ -191,10 +223,10 @@ const sortGroups = names => {
 };
 // Custom list groups that actually hold species (a group with no species has no tab).
 const customGroups = () => sortGroups(Object.keys(db.myList).filter(k => (db.myList[k] || []).length));
-const LIST_HEADER = 'taxon,latin name,common name';
+const LIST_HEADER = 'taxon,common name,latin name';
 const listTemplate = () => {
   const g = allowedGroups();
-  return LIST_HEADER + '\r\n' + (g.length ? g : ['Group']).map((x, i) => `${x},Genus species${i ? '' : ',Common name (optional)'}`).join('\r\n') + '\r\n';
+  return LIST_HEADER + '\r\n' + (g.length ? g : ['Group']).map((x, i) => `${x},Common name,${i ? '' : 'Genus species'}`).join('\r\n') + '\r\n';
 };
 
 // Returns { rows: [{line, cells}] }; handles quotes, BOM, CRLF, and , ; or tab separators.
@@ -227,37 +259,59 @@ function parseDelimited(text) {
   return rows.filter(r => r.cells.some(c => c));
 }
 
-// Validates everything first. Returns { error } or { items: [{tx, n, c}] }.
+// The header row is required: it tells which column is which, so lists in the older column order still import correctly.
+const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' '));
+const isHeader = r => !!r && headerCells(r)[0] === 'taxon';
+// Validates everything first. Returns { error } or { items: [{tx, c, l}] }.
 function parseListText(text) {
+  // The paste box starts with our header. Drop it if the pasted text brings its own, or give it the pasted separator.
+  text = text.replace(/^\s*taxon[^\n]*\n(?=\s*"?taxon)/i, '');
+  const [first, second] = text.split(/\r\n|\n|\r/).filter(x => x.trim());
+  if (first && second && first.trim() === LIST_HEADER) {
+    const sep = second.includes('\t') ? '\t' : (second.includes(';') && !second.includes(',') ? ';' : ',');
+    text = text.replace(LIST_HEADER, LIST_HEADER.split(',').join(sep));
+  }
   const rows = parseDelimited(text);
-  if (rows.length && /^taxon$/i.test(rows[0].cells[0])) rows.shift();
-  if (!rows.length) return { error: 'No species found. Each line needs: taxon, latin name, common name (optional).' };
+  const cols = rows.length ? headerCells(rows[0]) : [];
+  const [ct, cc, cl] = LIST_HEADER.split(',').map(x => cols.indexOf(x));
+  if (ct < 0 || cc < 0 || cl < 0) return { error: `The first line must be the header: ${LIST_HEADER}. Nothing was imported. Download the template for an example.` };
+  rows.shift();
+  if (!rows.length) return { error: 'No species found below the header. Nothing was imported.' };
   const items = [];
   for (const r of rows) {
-    const [t, n, c] = r.cells;
-    const tx = allowedGroups().find(x => x.toLowerCase() === (t || '').toLowerCase());
-    if (!tx) return { error: `Line ${r.line}: taxon "${t || ''}" must be one of ${allowedGroups().join(', ')}. Nothing was imported.` };
-    if (!n) return { error: `Line ${r.line}: latin name is missing. Nothing was imported.` };
-    items.push({ tx, n, c: c || '' });
+    const t = r.cells[ct] || '', c = r.cells[cc] || '', l = r.cells[cl] || '';
+    const tx = allowedGroups().find(x => sameText(x, t));
+    if (!tx) return { error: `Line ${r.line}: taxon "${t}" must be one of ${allowedGroups().join(', ')}. Nothing was imported.` };
+    if (!c && !l) return { error: `Line ${r.line}: a common name or a Latin name is needed. Nothing was imported.` };
+    items.push({ tx, c, l: sameText(c, l) ? '' : l });
   }
   return { items };
 }
 
 function importListItems(items) {
-  let added = 0, skipped = 0;
-  for (const it of items) {
-    const pool = (db.myList[it.tx] = db.myList[it.tx] || []);
-    const hit = pool.find(x => x.n.toLowerCase() === it.n.toLowerCase());
-    if (hit) { skipped++; if (it.c && !hit.c) hit.c = it.c; }
-    else { pool.push(it.c ? { n: it.n, c: it.c } : { n: it.n }); added++; }
+  let added = 0, updated = 0, skipped = 0;
+  const before = {};   // species that were in the list before this import, by group
+  for (const it of items) before[it.tx] = before[it.tx] || [...(db.myList[it.tx] || [])];
+  for (const { tx, c, l } of items) {
+    const pool = (db.myList[tx] = db.myList[tx] || []);
+    const hit = pool.find(x => sameText(x.n, l || c));
+    if (hit) { skipped++; if (c && !hit.c && l) hit.c = c; continue; }
+    if (l && c) {
+      // Already known by its common name only: add the Latin name, unless the file gives several for that common name.
+      const known = before[tx].find(x => sameText(x.n, c));
+      const latins = new Set(items.filter(x => x.tx === tx && x.l && sameText(x.c, c)).map(x => x.l.toLowerCase()));
+      if (known && latins.size === 1) { renameOwn('custom', tx, known, l, known.c || c); updated++; continue; }
+    } else if (c && matchSpecies(before[tx], c, '')) { skipped++; continue; }
+    pool.push(c ? { n: l || c, c } : { n: l });
+    added++;
   }
   save();
-  return { added, skipped };
+  return { added, updated, skipped };
 }
 
 function buildListCsv() {
   const rows = [LIST_HEADER.split(',')];
-  for (const tx of customGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.n, it.c || '']);
+  for (const tx of customGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.c || '', noLatin(it) ? '' : it.n]);
   return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
@@ -267,7 +321,8 @@ function exportMyList() {
 
 function openImportDialog(onDone) {
   const g = allowedGroups();
-  const ta = h('textarea', { rows: 8, placeholder: (g.length ? g : ['Group']).map((x, i) => `${x}, Genus species${i ? '' : ', Common name'}`).join('\n'), 'aria-label': 'Paste species list' });
+  const ta = h('textarea', { rows: 8, 'aria-label': 'Paste species list' });
+  ta.value = LIST_HEADER + '\n';
   const msg = h('p', { class: 'note' });
   const close = () => ov.remove();
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
@@ -277,20 +332,67 @@ function openImportDialog(onDone) {
   const doImport = () => {
     const r = parseListText(ta.value);
     if (r.error) { msg.textContent = r.error; msg.className = 'note err'; return; }
-    const { added, skipped } = importListItems(r.items);
-    close(); alert(`Added ${added}, skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
+    const { added, updated, skipped } = importListItems(r.items);
+    close(); alert(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
     onDone && onDone();
   };
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
       h('h2', {}, 'Import custom list'),
-      h('p', { class: 'note' }, 'One species per line: taxon, latin name, common name (optional). Taxon must be ' + joinOr(g) + '.'),
+      h('p', { class: 'note' }, 'Keep the first line (the header). Below it, one species per line: taxon, common name, latin name. One of the two names is enough. Taxon must be ' + joinOr(g) + '.'),
       file, ta, msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
         h('button', { class: 'link', onclick: close }, 'Cancel'),
         h('button', { class: 'link', onclick: () => shareFile(listTemplate(), 'isawit_list_template.csv') }, 'Download template'))));
   document.body.append(ov);
+}
+
+// ---------- species form (add and rename) ----------
+// onSave(group, common, latin) may return an error text to keep the form open. One of the two names is enough.
+function openSpeciesForm({ title, button, tx, common: c0, latin: l0, note, onSave }) {
+  const groupSel = tx ? null : h('select', {}, h('option', { value: '' }, 'Select group…'), allowedGroups().map(g => h('option', { value: g }, g)));
+  const group = () => tx || groupSel.value;
+  const field = value => h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', value });
+  const common = field(c0), latin = field(l0);
+  latin.className = 'latin';
+  const msg = h('p', { class: 'note', role: 'status' });
+  const clean = el => el.value.trim().replace(/\s+/g, ' ');
+  // Fills in the Latin name from the built-in list, as long as the user has not typed one.
+  let auto = !latin.value;
+  const suggest = () => {
+    const c = clean(common), hits = c ? builtIn(group()).filter(x => sameText(x.c, c)) : [];
+    if (auto) latin.value = hits.length === 1 ? hits[0].n : '';
+    msg.className = 'note';
+    msg.textContent = auto && hits.length === 1 ? 'Latin name filled in from the built-in list. You can change it.'
+      : auto && hits.length > 1 ? `${hits.length} built-in species share this common name. Add the Latin name if you know it.` : '';
+  };
+  common.addEventListener('input', suggest);
+  if (groupSel) groupSel.addEventListener('change', suggest);
+  latin.addEventListener('input', () => { auto = !latin.value.trim(); msg.textContent = ''; });
+  const fail = (text, el) => { msg.className = 'note err'; msg.textContent = text; el.focus(); };
+  const submit = ev => {
+    ev.preventDefault();
+    const c = clean(common), l = clean(latin);
+    if (!group()) return fail('Select a group.', groupSel);
+    if (!c && !l) return fail('Enter a common name or a Latin name.', common);
+    const err = onSave(group(), c, sameText(c, l) ? '' : l);
+    if (err) fail(err, l ? latin : common); else ov.remove();
+  };
+  // At the top of the screen and compact, so that the button stays above the phone's keyboard.
+  const ov = h('div', { class: 'overlay top' },
+    h('form', { class: 'dialog species', onsubmit: submit },
+      h('div', { class: 'dlghead' }, h('h2', {}, tx ? `${title} · ${tx}` : title),
+        h('button', { class: 'link', type: 'button', onclick: () => ov.remove() }, 'Cancel')),
+      groupSel ? h('label', {}, 'Group', groupSel) : null,
+      h('label', {}, 'Common name', common),
+      h('label', {}, 'Latin name (optional)', latin),
+      msg,
+      h('button', { class: 'primary', type: 'submit' }, button),
+      note ? h('p', { class: 'note' }, note) : null));
+  document.body.append(ov);
+  if (common.value) suggest();
+  (groupSel || (l0 && !c0 ? latin : common)).focus();
 }
 
 // ---------- wake lock (keep screen on during a session) ----------
@@ -650,7 +752,7 @@ function renderHome() {
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     save();
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-    view.q = ''; view.seenOnly = false; view.edit = false;
+    view.q = ''; view.seenOnly = false; view.edit = '';
     render();
   };
 
@@ -812,9 +914,7 @@ function renderSession(s) {
     if (!store[tx].length) delete store[tx];
   };
   const toggleHide = (tx, name) => {
-    if (isHidden(tx, name)) setHidden(tx, name, false);
-    else if (countOf(name) > 0) return alert('This species has records in the current session. Undo them (−) before hiding it.');
-    else setHidden(tx, name, true);
+    setHidden(tx, name, !isHidden(tx, name));
     save(); drawList(); updateEditUi();
   };
   // Only the user's own species can be deleted: the whole Custom list, or hand-added species in Quick/Full.
@@ -824,25 +924,31 @@ function renderSession(s) {
     return (db.custom[tx] || []).some(x => x.n.toLowerCase() === lower)
       && !['quick', 'full'].some(t => baseListFor(tx, t).map(norm).some(x => x.n.toLowerCase() === lower));
   };
-  const deleteSpecies = (tx, name) => {
-    if (countOf(name) > 0) return alert('This species has records in the current session. Undo them (−) before deleting it.');
-    const where = isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)';
-    if (!confirm(`Delete ${name} from ${where}? Past sessions keep their records.`)) return;
-    const store = isCustom ? db.myList : db.custom;
-    store[tx] = (store[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());
-    if (isCustom && !store[tx].length) delete store[tx];   // an empty Custom group loses its tab
-    data[tx] = (data[tx] || []).filter(x => x.n.toLowerCase() !== name.toLowerCase());   // 'data' was built at render time; drop it so it vanishes now
-    // db.custom is shared by Quick and Full, but hidden flags are per list type: clear both so no stale 'hidden' remains.
-    for (const t of (isCustom ? ['custom'] : ['quick', 'full'])) {
-      const hs = db.hidden[t] && db.hidden[t][tx];
-      if (!hs) continue;
-      db.hidden[t][tx] = hs.filter(x => x.toLowerCase() !== name.toLowerCase());
-      if (!db.hidden[t][tx].length) delete db.hidden[t][tx];
-    }
-    save();
-    if (isCustom && !store[tx]) { if (!customGroups().length) view.edit = false; return render(); }
+  const anyOwn = tx => (data[tx] || []).some(it => isOwn(tx, it.n));
+  const pickedAt = (tx, n) => view.picked.findIndex(p => p.tx === tx && p.n === n);
+  const togglePick = (tx, n) => {
+    const i = pickedAt(tx, n);
+    if (i < 0) view.picked.push({ tx, n }); else view.picked.splice(i, 1);
     drawList(); updateEditUi();
   };
+  const deletePicked = () => {
+    const n = view.picked.length;
+    if (!n) return;
+    const names = view.picked.map(p => labelOf(data[p.tx].find(x => x.n === p.n), mode));
+    const what = n <= 5 ? names.join(', ') : `${names.slice(0, 4).join(', ')} and ${n - 4} more`;
+    if (!confirm(`Delete ${n} species from ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`)) return;
+    for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
+    save(); setEdit('');
+  };
+  const renameSpecies = (tx, it) => openSpeciesForm({
+    title: 'Rename species', button: 'Save', tx, common: it.c || '', latin: noLatin(it) ? '' : it.n,
+    note: 'Also updates this session. Past sessions keep the old name.',
+    onSave: (_, c, l) => {
+      const n = l || c, all = isCustom ? db.myList[tx] : [...builtIn(tx), ...db.custom[tx]];
+      if (all.some(x => x !== it && sameText(x.n, n))) return `"${n}" is already in this list.`;
+      renameOwn(s.listType, tx, it, n, c);
+      save(); render();
+    } });
   const restoreAll = () => {
     if (!hiddenTotal() || !confirm(`Restore all ${hiddenTotal()} hidden species?`)) return;
     delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
@@ -881,23 +987,26 @@ function renderSession(s) {
     for (const k of Object.keys(cards)) delete cards[k];
     if (isCustom && !taxa.length) {
       list.replaceChildren(
-        h('p', { class: 'empty' }, 'Your custom list is empty. Group tabs appear when you add species.'),
-        h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species to my list'),
-        h('div', { class: 'listfoot' }, h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import list')));
+        h('p', { class: 'empty' }, 'Your custom list is empty. Group tabs appear when you add species. You can also import a list on the start screen.'),
+        h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species to my list'));
       return;
     }
     const q = view.q.trim().toLowerCase();
     const items = (data[view.taxon] || []).filter(it =>
-      (view.edit || !isHidden(view.taxon, it.n)) &&
+      (view.edit ? view.edit === 'hide' || isOwn(view.taxon, it.n) : !isHidden(view.taxon, it.n)) &&
       (!q || it.n.toLowerCase().includes(q) || (it.c || '').toLowerCase().includes(q)) &&
       (!view.seenOnly || countOf(it.n) > 0));
     const nodes = items.map(it => {
       if (view.edit) {
-        const hid = isHidden(view.taxon, it.n);
-        return h('div', { class: 'sp edit' + (hid ? ' dim' : '') },
-          h('button', { class: 'tap', onclick: () => toggleHide(view.taxon, it.n) },
-            nameEl('span', it, mode), h('b', {}, hid ? 'Hidden' : 'Hide')),
-          isOwn(view.taxon, it.n) ? h('button', { class: 'rm', 'aria-label': 'Delete ' + labelOf(it, mode), onclick: () => deleteSpecies(view.taxon, it.n) }, 'Delete') : null);
+        const tx = view.taxon, hid = isHidden(tx, it.n), picked = pickedAt(tx, it.n) >= 0;
+        // A species counted in this session can be renamed, but not hidden or deleted.
+        const locked = countOf(it.n) > 0 && (view.edit === 'delete' || (view.edit === 'hide' && !hid));
+        const [text, fn] = view.edit === 'hide' ? [hid ? 'Hidden' : 'Hide', () => toggleHide(tx, it.n)]
+          : view.edit === 'delete' ? [picked ? '✓' : '', () => togglePick(tx, it.n)]
+            : ['Rename', () => renameSpecies(tx, it)];
+        return h('div', { class: 'sp edit' + (locked || (view.edit === 'hide' && hid) ? ' dim' : '') + (picked ? ' picked' : '') },
+          h('button', { class: 'tap', disabled: locked, 'aria-pressed': view.edit === 'delete' ? String(picked) : null, onclick: fn },
+            nameEl('span', it, mode), h('b', {}, locked ? 'Counted' : text)));
       }
       const count = h('b', {});
       const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it, view.taxon, -1) }, '−');
@@ -908,32 +1017,23 @@ function renderSession(s) {
       return card;
     });
     if (!nodes.length) {
-      nodes.push(h('p', { class: 'empty' }, view.seenOnly ? 'Nothing recorded in this group yet.'
+      nodes.push(h('p', { class: 'empty' }, view.edit && !q && !view.seenOnly ? 'You have not added any species to this group.' : view.seenOnly ? 'Nothing recorded in this group yet.'
         : (isCustom && !q ? 'Your custom list is empty for this group. Add your first species below.' : 'No match.')));
     }
     if (!view.edit) nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, isCustom ? '+ Add species to my list' : '+ Add species not in list'));
     if (!view.edit) {
-      const n = hiddenTotal();
+      const n = hiddenTotal(), own = taxa.some(anyOwn);
       nodes.push(h('div', { class: 'listfoot' },
-        h('p', {}, h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Show Latin names' : 'Show common names')),
-        h('button', { class: 'link', onclick: () => setEdit(true) }, n ? `Edit list · ${n} hidden` : 'Edit list'),
-        isCustom ? [' ', h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import list'), ' ',
-          h('button', { class: 'link', onclick: exportMyList }, 'Export my list')] : null));
+        h('p', {},
+          h('button', { class: 'link', onclick: () => setEdit('hide') }, n ? `Hide · ${n} hidden` : 'Hide'), ' ',
+          own ? [h('button', { class: 'link', onclick: () => setEdit('delete') }, 'Delete'), ' ',
+            h('button', { class: 'link', onclick: () => setEdit('rename') }, 'Rename')] : null),
+        h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Show Latin names' : 'Show common names')));
     }
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);
   };
 
-  // Adds the Latin name to one of the user's own species that had only a common name. Finished sessions stay as they are.
-  const setLatin = (tx, it, latin) => {
-    const old = it.n;
-    it.n = latin;
-    for (const e of s.events) if (e.tx === tx && e.sp === old) e.sp = latin;
-    for (const t of (isCustom ? ['custom'] : ['quick', 'full'])) {
-      const names = (db.hidden[t] || {})[tx];
-      if (names) db.hidden[t][tx] = names.map(x => sameText(x, old) ? latin : x);
-    }
-  };
   // Custom uses only db.myList. Quick/Full use the built-in lists plus db.custom. The two are never mixed.
   const saveSpecies = (tx, c, l) => {
     const store = isCustom ? db.myList : db.custom;
@@ -941,7 +1041,7 @@ function renderSession(s) {
     let it = matchSpecies(isCustom ? own : [...builtIn(tx), ...own], c, l);
     if (!it && l && c) {
       it = own.find(x => sameText(x.n, c));   // known by its common name only, until now
-      if (it) setLatin(tx, it, l);
+      if (it) renameOwn(s.listType, tx, it, l, it.c || c);
     }
     if (!it) { it = { n: l || c }; if (c) it.c = c; own.push(it); }
     else if (own.includes(it)) {
@@ -955,49 +1055,10 @@ function renderSession(s) {
     save(); view.q = ''; view.taxon = tx; render();
   };
   const addSpecies = () => {
-    // A Custom list with no groups yet has no tab: ask which group the species belongs to.
-    const groupSel = view.taxon ? null : h('select', {}, h('option', { value: '' }, 'Select group…'), allowedGroups().map(g => h('option', { value: g }, g)));
-    const group = () => view.taxon || groupSel.value;
-    const field = value => h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', value });
     const q = view.q.trim();
-    const common = field(mode === 'common' ? q : ''), latin = field(mode === 'latin' ? q : '');
-    latin.className = 'latin';
-    const msg = h('p', { class: 'note', role: 'status' });
-    const clean = el => el.value.trim().replace(/\s+/g, ' ');
-    // Fills in the Latin name from the built-in list, as long as the user has not typed one.
-    let auto = !latin.value;
-    const suggest = () => {
-      const c = clean(common), hits = c ? builtIn(group()).filter(x => sameText(x.c, c)) : [];
-      if (auto) latin.value = hits.length === 1 ? hits[0].n : '';
-      msg.className = 'note';
-      msg.textContent = auto && hits.length === 1 ? 'Latin name filled in from the built-in list. You can change it.'
-        : auto && hits.length > 1 ? `${hits.length} built-in species share this common name. Add the Latin name if you know it.` : '';
-    };
-    common.addEventListener('input', suggest);
-    if (groupSel) groupSel.addEventListener('change', suggest);
-    latin.addEventListener('input', () => { auto = !latin.value.trim(); msg.textContent = ''; });
-    const fail = (text, el) => { msg.className = 'note err'; msg.textContent = text; el.focus(); };
-    const close = () => ov.remove();
-    const submit = ev => {
-      ev.preventDefault();
-      const c = clean(common), l = clean(latin);
-      if (!group()) return fail('Select a group.', groupSel);
-      if (!c && !l) return fail('Enter a common name or a Latin name.', common);
-      close();
-      saveSpecies(group(), c, sameText(c, l) ? '' : l);
-    };
-    const ov = h('div', { class: 'overlay' },
-      h('form', { class: 'dialog', onsubmit: submit },
-        h('h2', {}, view.taxon ? `Add species · ${view.taxon}` : 'Add species'),
-        groupSel ? h('label', {}, 'Group', groupSel) : null,
-        h('label', {}, 'Common name', common),
-        h('label', {}, 'Latin name (optional)', latin),
-        msg,
-        h('button', { class: 'primary', type: 'submit' }, 'Add and count 1'),
-        h('div', { class: 'tools' }, h('button', { class: 'link', type: 'button', onclick: close }, 'Cancel'))));
-    document.body.append(ov);
-    if (common.value) suggest();
-    (groupSel || (mode === 'latin' && q ? latin : common)).focus();
+    // A Custom list with no groups yet has no tab (tx is undefined): the form then asks for the group.
+    openSpeciesForm({ title: 'Add species', button: 'Add and count 1', tx: view.taxon,
+      common: mode === 'common' ? q : '', latin: mode === 'latin' ? q : '', onSave: saveSpecies });
   };
 
   // Changes this session only; the start screen choice stays as it was. Earlier sightings keep the mode they were made in (e.m).
@@ -1006,16 +1067,28 @@ function renderSession(s) {
     s.nameMode = mode === 'common' ? 'latin' : 'common';
     save(); render();
   };
-  const setEdit = on => { view.edit = on; render(); };
-  // Edit-mode banner above the list (Done stays reachable without scrolling a long list).
+  const setEdit = to => {
+    view.edit = to; view.picked = [];
+    // Delete and Rename list only the user's own species: open a group that has some.
+    if ((to === 'delete' || to === 'rename') && !anyOwn(view.taxon)) view.taxon = taxa.find(anyOwn) || view.taxon;
+    if (to) { view.q = ''; view.seenOnly = false; }
+    render();
+    if (to) window.scrollTo(0, 0);
+  };
+  // Bar at the bottom of the screen while hiding, deleting or renaming (takes the place of the voice note bar).
   const editBar = h('div', { class: 'editbar' });
   const updateEditUi = () => {
-    const n = hiddenTotal();
     editBar.style.display = view.edit ? '' : 'none';
-    editBar.replaceChildren(...(view.edit ? [
-      h('small', {}, `Tap a species to hide or unhide it. ${n} hidden. Your own species also have Delete.`),
-      n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
-      h('button', { class: 'link', onclick: () => setEdit(false) }, 'Done')] : []).filter(Boolean));
+    if (!view.edit) return;
+    const n = hiddenTotal(), p = view.picked.length;
+    const text = { hide: `Tap a species to hide it or show it again.${n ? ` ${n} hidden.` : ''}`,
+      delete: 'Tap the species you want to delete.',
+      rename: 'Tap a species to rename it. Past sessions keep the old name.' }[view.edit];
+    editBar.replaceChildren(...[
+      h('small', {}, text),
+      view.edit === 'hide' && n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
+      view.edit === 'delete' && p ? h('button', { class: 'link danger', onclick: deletePicked }, `Delete ${p}`) : null,
+      h('button', { class: 'link', onclick: () => setEdit('') }, view.edit === 'delete' ? 'Cancel' : 'Done')].filter(Boolean));
   };
 
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
@@ -1029,7 +1102,7 @@ function renderSession(s) {
   const end = async () => {
     if (saving) await noteSaved();
     if (!confirm(`End session at ${s.spot}? (${s.events.length} individuals recorded)`)) return;
-    s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = false; save(); render();
+    s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; save(); render();
   };
 
   root.replaceChildren(
@@ -1038,8 +1111,8 @@ function renderSession(s) {
       h('button', { class: 'end', onclick: end }, 'End')),
     tabs,
     h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
-    editBar,
     list,
+    editBar,
     bar);
   refreshBar();
   updateStats();

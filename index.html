@@ -59,12 +59,22 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .sp{display:flex;background:#fff;border:1px solid var(--bd);border-radius:12px;overflow:hidden;min-height:64px}
 .sp.hit{border-color:var(--g);background:var(--g2)}
 .sp.edit .tap b{font-size:.8em;font-weight:600}
-.sp.edit .rm{border:0;border-left:1px solid var(--bd);background:#fff;color:#b00020;padding:0 14px;font-size:.85em}
+.sp.picked{border-color:var(--red);background:#fdecea}
+.sp.edit.picked .tap b{color:var(--red);font-size:22px}
+.tap:disabled{color:inherit;cursor:default}
 .sp.dim{opacity:.5;border-style:dashed}
-.editbar{display:flex;gap:14px;align-items:center;padding:6px 12px;background:var(--g2)}
+.editbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;align-items:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--g2);border-top:2px solid var(--g);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+.editbar button{flex:none;min-height:48px;background:#fff}
+.link.danger,.editbar .danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .editbar small{flex:1}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
 .dialog{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+.overlay.top{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
+.species label{margin-bottom:10px}
+.species label input,.species label select{margin-top:4px;padding:10px 12px}
+.species .primary{padding:13px}
+.species .note{margin:0 0 8px}
+.species .primary+.note{margin:8px 0 0}
 .dialog textarea{width:100%;box-sizing:border-box;font-size:16px;margin:8px 0;border:1px solid var(--bd);border-radius:8px;padding:8px}
 .note.err{color:#b00020}
 .latin{font-style:italic}
