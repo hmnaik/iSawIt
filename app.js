@@ -207,7 +207,13 @@ function stampName(prefix) {
   const d = new Date();
   return `${prefix}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
 }
-function exportCsv(sessions, label) { return shareFile(buildCsv(sessions), stampName(`isawit_${label}`)); }
+const sessionFile = s => `isawit_${s.id}`;   // unique per session; used for CSV, ZIP and the CSV inside the ZIP
+function shareSession(s) { return shareFile(buildCsv([s]), `${sessionFile(s)}.csv`); }
+function exportAll() {
+  const done = db.sessions.filter(s => s.end);
+  if (!confirm(`This combines all ${done.length} finished session${done.length === 1 ? '' : 's'} into one CSV file and downloads it. Voice notes are not included. Continue?`)) return;
+  saveFile(new Blob([buildCsv(done)], { type: 'text/csv' }), stampName('isawit_all'));
+}
 
 // ---------- custom list import / export ----------
 // Group (tab) names come from config.json, so a region can add or drop groups without code changes.
@@ -319,13 +325,13 @@ function buildListCsv() {
 }
 function exportMyList() {
   if (!customGroups().length) return alert('Your custom list is empty. Nothing to export.');
-  return shareFile(buildListCsv(), stampName('isawit_mylist'));
+  saveFile(new Blob([buildListCsv()], { type: 'text/csv' }), stampName('isawit_mylist'));
 }
 
 function openImportDialog(onDone) {
   const g = allowedGroups();
   if (!g.length) return alert('This version has no species groups.');
-  const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: exampleLines().join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
+  const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: [LIST_HEADER.split(','), ...allowedGroups().map(x => [x, ...exampleOf(x)])].map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
   const msg = h('p', { class: 'note', role: 'status' });
   const say = (text, err) => { msg.className = err ? 'note err' : 'note'; msg.textContent = text; };
   const close = () => ov.remove();
@@ -351,8 +357,8 @@ function openImportDialog(onDone) {
       h('h2', {}, 'Import custom list'),
       h('label', {}, 'From a file', file),
       h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
-      h('label', {}, 'Or type or paste species', ta),
-      h('p', { class: 'note' }, 'One species per line: taxon, common name, latin name. One name is enough; with only a Latin name, write ', h('b', {}, `${g[0]},,${exampleOf(g[0])[1]}`), '. Taxon must be ' + joinOr(g) + '.'),
+      h('label', {}, 'Or type or paste in the field below', ta),
+      h('p', { class: 'note' }, 'One entry per line', h('br'), 'At least one name required (common or latin)', h('br'), 'Latin name only: use two commas, as in ', h('b', {}, `${g[0]},, ${exampleOf(g[0])[1]}`), h('br'), 'Accepted taxon: ' + g.join(', ')),
       msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
@@ -689,14 +695,14 @@ async function zipBlob(files) {
 async function downloadSession(s) {
   const csv = new Blob([buildCsv([s])], { type: 'text/csv' });
   const notes = noteEvents(s);
-  if (!notes.length) return saveFile(csv, `isawit_${s.id}.csv`);
-  const files = [{ name: 'sightings.csv', blob: csv, date: new Date() }];
+  if (!notes.length) return saveFile(csv, `${sessionFile(s)}.csv`);
+  const files = [{ name: `${sessionFile(s)}.csv`, blob: csv, date: new Date() }];
   let missing = 0;
   for (const e of notes) {
     const blob = await getClip(obsId(s, e));
     if (blob) files.push({ name: 'audio/' + noteFile(e), blob, date: new Date(e.t) }); else missing++;
   }
-  try { saveFile(await zipBlob(files), `isawit_${s.id}.zip`); }
+  try { saveFile(await zipBlob(files), `${sessionFile(s)}.zip`); }
   catch (e) { return alert('Could not create the download. Nothing was deleted.'); }
   if (missing) alert(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
 }
@@ -814,7 +820,7 @@ function renderHome() {
             h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
             notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
           h('div', { class: 'acts' },
-            h('button', { onclick: () => exportCsv([s], 'session') }, 'CSV'),
+            h('button', { onclick: () => shareSession(s) }, 'CSV'),
             h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
             h('button', { class: 'del', onclick: () => {
@@ -879,7 +885,8 @@ function renderHome() {
       li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
       li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
     topic('Save your data',
-      li(b('CSV'), ' shares the sightings (email, Drive and so on). The download arrow saves everything on this device, including voice notes.'),
+      li(b('CSV'), ' shares one session (email, Drive and so on). The download arrow saves it on this device, including voice notes.'),
+      li(b('Export all sessions'), ' downloads one CSV with every finished session, without voice notes.'),
       li(b('Export after every session.'), ' Clearing the browser data or uninstalling the app erases everything.')),
     topic('Install the app',
       li('Chrome: ', b('Install app'), '. iPhone: Share, then ', b('Add to Home Screen'), '. It then opens like any app and works offline.')));
@@ -914,7 +921,7 @@ function renderHome() {
         h('summary', {}, `Finished sessions${done.length ? ` · ${done.length}` : ''}`),
         history,
         done.length ? h('div', { class: 'allrow' },
-          h('button', { class: 'link', onclick: () => exportCsv(db.sessions.filter(s => s.end), 'all') }, 'Export all sessions (CSV)'),
+          h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       guide, about, privacy,
       installRow,

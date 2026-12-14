@@ -79,7 +79,7 @@ Select **Custom list** on the start screen, then tap **Import custom list**. Cho
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
-- **Export my list** writes the same format, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
+- **Export my list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
@@ -94,9 +94,10 @@ Good to know:
 
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen, which opens so that you can export straight away. At other times, tap it to open it; the number shows how many sessions it holds.
-- Each finished session has a **CSV** button. **Export all sessions (CSV)** puts the sightings of all finished sessions in one CSV. It does not include voice notes: to keep those, use the download arrow on each session.
+- Each finished session has a **CSV** button. **Export all sessions (CSV)** asks for confirmation, then downloads one CSV with the sightings of all finished sessions. It does not include voice notes: to keep those, use the download arrow on each session.
 - On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
-- The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with `sightings.csv` and an `audio` folder.
+- The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with the CSV and an `audio` folder.
+- One session's CSV, ZIP and the CSV inside the ZIP share one name: `isawit_<observer>_<start date>T<start time>`.
 - **Notes** appears if the session has voice notes. Play or delete them there.
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
 - **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your Custom list, spots, hidden species and settings stay.
