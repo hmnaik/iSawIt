@@ -23,7 +23,7 @@ On the start screen, fill in:
 | **Observer** | Your name. It is remembered for next time. |
 | **Spot** | Where you are. Use **+ Add spot** if yours is not listed. |
 | **Species list** | Which species you will see (see below). |
-| **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV always records the Latin name, plus the common name when known. |
+| **Species names** | Show **Common names** or **Latin names**. This only changes what is displayed. The CSV records both names when known. Latin names are shown in *italics*. |
 | **Voice note length** | Maximum length of a voice note: 15, 30 (default) or 60 seconds. It is remembered for next time. |
 
 Tap **Start session**. Allow location access (precise, if your phone asks) so that every sighting gets its own GPS position. The screen and GPS stay on while a session is running.
@@ -61,7 +61,12 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 
 ### Adding a species that isn't listed
 Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
-- Enter the name. In a Custom session you can also enter a common name (optional).
+- Enter the **common name**, the **Latin name**, or both. Only one is needed.
+- If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
+- Without a Latin name, the common name is used everywhere, also when you show Latin names. It is then upright instead of *italic*, so you can see what is missing.
+- To add the Latin name later, add the species again with both names. This also updates its sightings in the current session (and counts one more). Finished sessions do not change.
+- In a new Custom list, also choose the group.
+- In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
 - In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
 
@@ -103,8 +108,8 @@ Good to know:
 | `lat`, `lng` | Your position at that tap (blank if there was none, and for sessions recorded before this feature) |
 | `session_start`, `session_end` | Session times (UTC) |
 | `taxon` | Group name, for example Bats, Birds, Mammals, Insects or Plants |
-| `species` | Latin name |
-| `common_name` | Common name, if known |
+| `species` | Latin name. If none was given, the common name (then `species` and `common_name` are the same) |
+| `common_name` | Common name, if known, as it was when the sighting was recorded (older sightings: as it is at export) |
 | `name_mode` | Whether the observer viewed `common` or `latin` names |
 | `count` | Always 1: one row per individual |
 | `species_source` | Where the species came from: the list, the other list, `custom` or `new` (added by hand) |

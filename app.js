@@ -64,6 +64,11 @@ const activeSession = () => db.sessions.find(s => s.id === db.active) || null;
 const allSpots = () => [...new Set([...(cfg.spots || []), ...db.spots])];
 const labelOf = (it, mode) => (mode === 'common' && it.c) ? it.c : it.n;
 const norm = x => (typeof x === 'string' ? { n: x } : x);
+// n is the identity of a species. Without a Latin name, n holds the common name too (n === c).
+const sameText = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
+const noLatin = it => !!it.c && it.n === it.c;
+// Element showing a species name: Latin names are italic, so an upright name in Latin mode means "no Latin name yet".
+const nameEl = (tag, it, mode) => h(tag, { class: !noLatin(it) && labelOf(it, mode) === it.n ? 'latin' : null }, labelOf(it, mode));
 
 function baseListFor(tx, listType) {
   const full = cfg.taxaFull && cfg.taxaFull[tx];
@@ -101,6 +106,24 @@ function knownSpecies(tx, name) {
   return null;
 }
 
+// Built-in species of a group (quick + full), without anything the user added.
+const builtIn = tx => [...((cfg.taxa || {})[tx] || []), ...((cfg.taxaFull || {})[tx] || [])].map(norm)
+  .filter((x, i, all) => all.findIndex(y => sameText(y.n, x.n)) === i);
+// Finds the species meant by a typed common and/or Latin name, or null if it is new.
+// A common name shared by several species (e.g. "Stink bug") never picks one of them.
+function matchSpecies(list, c, l) {
+  if (l) return list.find(x => sameText(x.n, l)) || null;
+  const exact = list.find(x => sameText(x.n, c));
+  if (exact) return exact;
+  const hits = list.filter(x => sameText(x.c, c));
+  return hits.length === 1 ? hits[0] : null;
+}
+// Species of a sighting. The common name is stored with it (e.c); older sightings look it up.
+const eventSpecies = e => ({ n: e.sp, c: e.c ?? (knownSpecies(e.tx, e.sp) || {}).c ?? '' });
+// A name without a Latin one is only unique within its group ("Unknown" can be a bird and an insect).
+const speciesKey = e => (e.c && e.sp === e.c ? e.tx + '|' : '') + e.sp;
+const countSpecies = s => new Set(s.events.map(speciesKey)).size;
+
 // ---------- export ----------
 function csvCell(v) {
   if (typeof v === 'number') return String(v);      // keep negative coordinates numeric
@@ -124,7 +147,7 @@ function buildCsv(sessions) {
   for (const s of sessions) {
     const listType = s.listType || 'quick';
     for (const e of s.events) {
-      rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, (knownSpecies(e.tx, e.sp) || {}).c || '', s.nameMode || 'latin', 1,
+      rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, eventSpecies(e).c, s.nameMode || 'latin', 1,
         speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
         e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '',
         obsId(s, e), e.note ? noteFile(e) : '']);
@@ -297,9 +320,9 @@ function stampEvent(e, fix) {
   e.lat = fix.lat; e.lng = fix.lng; e.acc = fix.acc;
   e.age = Math.round(Math.abs(fix.at - new Date(e.t)) / 1000);
 }
-function newEvent(s, sp, tx) {
+function newEvent(s, it, tx) {
   s.seq = (s.seq || s.events.length) + 1;   // k: number of the sighting within its session, never reused
-  const e = { k: s.seq, t: new Date().toISOString(), sp, tx };
+  const e = { k: s.seq, t: new Date().toISOString(), sp: it.n, c: it.c || (knownSpecies(tx, it.n) || {}).c || '', tx };
   if (gps.fix) stampEvent(e, gps.fix);
   if (!gps.fix || Date.now() - gps.fix.at > GPS_FRESH) gps.waiting.push(e);
   return e;
@@ -496,9 +519,9 @@ function openNotes(s) {
     if (!list.length) return close();
     body.replaceChildren(...list.map(e => {
       const id = obsId(s, e), on = playing && playing.id === id;
-      const label = (s.nameMode === 'common' && (knownSpecies(e.tx, e.sp) || {}).c) || e.sp;
+      const it = eventSpecies(e), label = labelOf(it, s.nameMode);
       return h('div', { class: 'row' },
-        h('div', {}, h('b', {}, label), h('small', {}, `${localStamp(e.t).slice(11, 16)} · ${fmtSec(e.note.d)}`)),
+        h('div', {}, nameEl('b', it, s.nameMode), h('small', {}, `${localStamp(e.t).slice(11, 16)} · ${fmtSec(e.note.d)}`)),
         h('div', { class: 'acts' },
           h('button', { class: 'play', 'aria-label': `${on ? 'Stop' : 'Play'} note for ${label}`, onclick: () => togglePlay(id, draw) }, on ? '■' : '▶'),
           h('button', { class: 'del', onclick: async () => {
@@ -634,7 +657,7 @@ function renderHome() {
   const done = db.sessions.filter(s => s.end).slice().reverse();
   const history = done.length
     ? done.map(s => {
-        const spp = new Set(s.events.map(e => e.sp)).size;
+        const spp = countSpecies(s);
         const notes = noteEvents(s);
         return h('div', { class: 'row sess' },
           h('div', {},
@@ -668,7 +691,7 @@ function renderHome() {
       h('li', {}, 'Enter your name and pick your spot (', b('+ Add spot'), ' to create it).'),
       h('li', {}, 'Choose a species list: ', b('Quick'), ' (short list of common species), ', b('Full checklist'),
         ' (every species in the Panama (BCI) example checklists) or ', b('Custom'), ' (starts empty; you add only what you want and it is remembered for next time).'),
-      h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV always records the Latin name.'),
+      h('li', {}, 'Choose ', b('Common'), ' or ', b('Latin'), ' names. This only changes what you see; the CSV records both when known. Latin names are in ', h('i', {}, 'italics'), '.'),
       h('li', {}, 'Tap ', b('Start session'), '. Allow location (precise) if asked, so every tap gets its own GPS position.')),
     h('h3', {}, 'In the field'),
     h('ul', {},
@@ -680,7 +703,7 @@ function renderHome() {
       h('li', {}, 'Voice notes stay on this device until you download them. Set their maximum length on this screen. The first one asks for microphone permission, so make a test note before you go.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
-      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list.')),
+      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in. A species without a Latin name is shown upright, not in italics.')),
     h('h3', {}, 'Tidy the list'),
     h('ul', {},
       h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
@@ -730,7 +753,8 @@ function renderSession(s) {
   const taxa = Object.keys(data);
   if (!view.taxon || !taxa.includes(view.taxon)) view.taxon = taxa[0];
 
-  const countOf = name => { let c = 0; for (const e of s.events) if (e.sp === name) c++; return c; };
+  const isSighting = (e, name) => e.sp === name && (e.tx === view.taxon || e.sp !== e.c);   // see speciesKey
+  const countOf = name => s.events.filter(e => isSighting(e, name)).length;
   const cards = {};
 
   const stats = h('small', {});
@@ -738,7 +762,7 @@ function renderSession(s) {
   const gpsInfo = h('small', {});
   const updateGps = () => { gpsTick(); gpsInfo.textContent = gpsLabel(); };
   const updateStats = () => {
-    stats.replaceChildren(`${s.events.length} ind · ${new Set(s.events.map(e => e.sp)).size} spp · `, clock);
+    stats.replaceChildren(`${s.events.length} ind · ${countSpecies(s)} spp · `, clock);
     clock.textContent = fmtDur(Date.now() - new Date(s.start));
   };
   timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); updateGps(); tickBar(); }, 1000);
@@ -751,15 +775,16 @@ function renderSession(s) {
     r.minus.disabled = c === 0;
   };
 
-  const record = async (name, tx, delta) => {
+  const record = async (it, tx, delta) => {
+    const name = it.n;
     if (delta > 0) {
-      noteEv = newEvent(s, name, tx);
+      noteEv = newEvent(s, it, tx);
       s.events.push(noteEv);
       try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
     } else {
       if (saving) await noteSaved();
       let i = s.events.length - 1;
-      while (i >= 0 && s.events[i].sp !== name) i--;
+      while (i >= 0 && !isSighting(s.events[i], name)) i--;
       if (i < 0) return;
       const e = s.events[i];
       if (e.note) {
@@ -831,7 +856,6 @@ function renderSession(s) {
     const show = !!e && !view.edit && canRecord();
     bar.style.display = show ? '' : 'none';
     if (!show) return;
-    const label = (mode === 'common' && (knownSpecies(e.tx, e.sp) || {}).c) || e.sp;
     const id = obsId(s, e), on = rec && rec.e === e, play = playing && playing.id === id;
     const btn = (cls, aria, fn, kid) => h('button', { class: cls, 'aria-label': aria, onclick: fn }, kid);
     const drop = () => {
@@ -844,7 +868,7 @@ function renderSession(s) {
     // The main button keeps its place in every state, so pressing the same spot twice starts and saves; ✕ is on the far side.
     bar.replaceChildren(...[
       on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
-      h('div', {}, h('b', {}, label),
+      h('div', {}, nameEl('b', eventSpecies(e), mode),
         h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
       on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
         : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
@@ -871,13 +895,13 @@ function renderSession(s) {
         const hid = isHidden(view.taxon, it.n);
         return h('div', { class: 'sp edit' + (hid ? ' dim' : '') },
           h('button', { class: 'tap', onclick: () => toggleHide(view.taxon, it.n) },
-            h('span', {}, labelOf(it, mode)), h('b', {}, hid ? 'Hidden' : 'Hide')),
+            nameEl('span', it, mode), h('b', {}, hid ? 'Hidden' : 'Hide')),
           isOwn(view.taxon, it.n) ? h('button', { class: 'rm', 'aria-label': 'Delete ' + labelOf(it, mode), onclick: () => deleteSpecies(view.taxon, it.n) }, 'Delete') : null);
       }
       const count = h('b', {});
-      const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it.n, view.taxon, -1) }, '−');
+      const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it, view.taxon, -1) }, '−');
       const card = h('div', { class: 'sp' },
-        h('button', { class: 'tap', onclick: () => record(it.n, view.taxon, +1) }, h('span', {}, labelOf(it, mode)), count),
+        h('button', { class: 'tap', onclick: () => record(it, view.taxon, +1) }, nameEl('span', it, mode), count),
         minus);
       cards[it.n] = { card, count, minus };
       return card;
@@ -898,33 +922,80 @@ function renderSession(s) {
     for (const it of items) updateCard(it.n);
   };
 
-  const addSpecies = () => {
-    let tx = view.taxon;
-    if (!tx) {   // Custom list with no groups yet: ask which group the species belongs to
-      const g = allowedGroups();
-      const ans = (prompt(`Which group? ${g.join(', ')}`) || '').trim();
-      if (!ans) return;
-      tx = g.find(x => x.toLowerCase() === ans.toLowerCase());
-      if (!tx) return alert(`"${ans}" is not a known group. Use one of: ${g.join(', ')}.`);
+  // Adds the Latin name to one of the user's own species that had only a common name. Finished sessions stay as they are.
+  const setLatin = (tx, it, latin) => {
+    const old = it.n;
+    it.n = latin;
+    for (const e of s.events) if (e.tx === tx && e.sp === old) e.sp = latin;
+    for (const t of (isCustom ? ['custom'] : ['quick', 'full'])) {
+      const names = (db.hidden[t] || {})[tx];
+      if (names) db.hidden[t][tx] = names.map(x => sameText(x, old) ? latin : x);
     }
-    const name = (prompt(`New ${tx} species name (counted once):`, view.q.trim()) || '').trim();
-    if (!name) return;
-    let finalName;
-    if (isCustom) {
-      const common = (prompt('Common name (optional):') || '').trim();
-      const pool = (db.myList[tx] = db.myList[tx] || []);
-      const hit = pool.find(x => x.n.toLowerCase() === name.toLowerCase());
-      if (hit) { if (common && !hit.c) hit.c = common; finalName = hit.n; }
-      else { pool.push(common ? { n: name, c: common } : { n: name }); finalName = name; }
-    } else {
-      const known = knownSpecies(tx, name);
-      finalName = known ? known.n : name;
-      if (!known) { (db.custom[tx] = db.custom[tx] || []).push({ n: name }); }
+  };
+  // Custom uses only db.myList. Quick/Full use the built-in lists plus db.custom. The two are never mixed.
+  const saveSpecies = (tx, c, l) => {
+    const store = isCustom ? db.myList : db.custom;
+    const own = (store[tx] = store[tx] || []);
+    let it = matchSpecies(isCustom ? own : [...builtIn(tx), ...own], c, l);
+    if (!it && l && c) {
+      it = own.find(x => sameText(x.n, c));   // known by its common name only, until now
+      if (it) setLatin(tx, it, l);
     }
-    if (isHidden(tx, finalName)) setHidden(tx, finalName, false);
-    noteEv = newEvent(s, finalName, tx);
+    if (!it) { it = { n: l || c }; if (c) it.c = c; own.push(it); }
+    else if (own.includes(it)) {
+      if (c && !it.c && !sameText(it.n, c)) it.c = c;
+    } else if (!(data[tx] || []).some(x => sameText(x.n, it.n))) own.push({ ...it });   // on the Full list only: give it a card in Quick too
+    // Sightings of this session made before the common name was known.
+    if (it.c) for (const e of s.events) if (e.tx === tx && e.sp === it.n && !e.c) e.c = it.c;
+    if (isHidden(tx, it.n)) setHidden(tx, it.n, false);
+    noteEv = newEvent(s, it, tx);
     s.events.push(noteEv);
     save(); view.q = ''; view.taxon = tx; render();
+  };
+  const addSpecies = () => {
+    // A Custom list with no groups yet has no tab: ask which group the species belongs to.
+    const groupSel = view.taxon ? null : h('select', {}, h('option', { value: '' }, 'Select group…'), allowedGroups().map(g => h('option', { value: g }, g)));
+    const group = () => view.taxon || groupSel.value;
+    const field = value => h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', value });
+    const q = view.q.trim();
+    const common = field(mode === 'common' ? q : ''), latin = field(mode === 'latin' ? q : '');
+    latin.className = 'latin';
+    const msg = h('p', { class: 'note', role: 'status' });
+    const clean = el => el.value.trim().replace(/\s+/g, ' ');
+    // Fills in the Latin name from the built-in list, as long as the user has not typed one.
+    let auto = !latin.value;
+    const suggest = () => {
+      const c = clean(common), hits = c ? builtIn(group()).filter(x => sameText(x.c, c)) : [];
+      if (auto) latin.value = hits.length === 1 ? hits[0].n : '';
+      msg.className = 'note';
+      msg.textContent = auto && hits.length === 1 ? 'Latin name filled in from the built-in list. You can change it.'
+        : auto && hits.length > 1 ? `${hits.length} built-in species share this common name. Add the Latin name if you know it.` : '';
+    };
+    common.addEventListener('input', suggest);
+    if (groupSel) groupSel.addEventListener('change', suggest);
+    latin.addEventListener('input', () => { auto = !latin.value.trim(); msg.textContent = ''; });
+    const fail = (text, el) => { msg.className = 'note err'; msg.textContent = text; el.focus(); };
+    const close = () => ov.remove();
+    const submit = ev => {
+      ev.preventDefault();
+      const c = clean(common), l = clean(latin);
+      if (!group()) return fail('Select a group.', groupSel);
+      if (!c && !l) return fail('Enter a common name or a Latin name.', common);
+      close();
+      saveSpecies(group(), c, sameText(c, l) ? '' : l);
+    };
+    const ov = h('div', { class: 'overlay' },
+      h('form', { class: 'dialog', onsubmit: submit },
+        h('h2', {}, view.taxon ? `Add species · ${view.taxon}` : 'Add species'),
+        groupSel ? h('label', {}, 'Group', groupSel) : null,
+        h('label', {}, 'Common name', common),
+        h('label', {}, 'Latin name (optional)', latin),
+        msg,
+        h('button', { class: 'primary', type: 'submit' }, 'Add and count 1'),
+        h('div', { class: 'tools' }, h('button', { class: 'link', type: 'button', onclick: close }, 'Cancel'))));
+    document.body.append(ov);
+    if (common.value) suggest();
+    (groupSel || (mode === 'latin' && q ? latin : common)).focus();
   };
 
   const setEdit = on => { view.edit = on; render(); };
