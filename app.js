@@ -66,7 +66,7 @@ const labelOf = (it, mode) => (mode === 'common' && it.c) ? it.c : it.n;
 const norm = x => (typeof x === 'string' ? { n: x } : x);
 // n is the identity of a species. Without a Latin name, n holds the common name too (n === c).
 const sameText = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
-const noLatin = it => !!it.c && it.n === it.c;
+const noLatin = it => !!it.c && sameText(it.n, it.c);
 // Element showing a species name: Latin names are italic, so an upright name in Latin mode means "no Latin name yet".
 const nameEl = (tag, it, mode) => h(tag, { class: !noLatin(it) && labelOf(it, mode) === it.n ? 'latin' : null }, labelOf(it, mode));
 
@@ -121,7 +121,7 @@ function matchSpecies(list, c, l) {
 // Species of a sighting. The common name is stored with it (e.c); older sightings look it up.
 const eventSpecies = e => ({ n: e.sp, c: e.c ?? (knownSpecies(e.tx, e.sp) || {}).c ?? '' });
 // A name without a Latin one is only unique within its group ("Unknown" can be a bird and an insect).
-const speciesKey = e => (e.c && e.sp === e.c ? e.tx + '|' : '') + e.sp;
+const speciesKey = e => (e.c && sameText(e.sp, e.c) ? e.tx + '|' : '') + e.sp;
 const countSpecies = s => new Set(s.events.map(speciesKey)).size;
 
 // ---------- export ----------
@@ -147,7 +147,7 @@ function buildCsv(sessions) {
   for (const s of sessions) {
     const listType = s.listType || 'quick';
     for (const e of s.events) {
-      rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, eventSpecies(e).c, s.nameMode || 'latin', 1,
+      rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, eventSpecies(e).c, e.m || s.nameMode || 'latin', 1,
         speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
         e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '',
         obsId(s, e), e.note ? noteFile(e) : '']);
@@ -703,7 +703,8 @@ function renderHome() {
       h('li', {}, 'Voice notes stay on this device until you download them. Set their maximum length on this screen. The first one asks for microphone permission, so make a test note before you go.'),
       h('li', {}, 'Tapped by mistake? Press ', b('−'), ' on that card.'),
       h('li', {}, 'Use ', b('Search'), ' to find a species. Tick ', b('Seen'), ' to see what you have recorded.'),
-      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in. A species without a Latin name is shown upright, not in italics.')),
+      h('li', {}, 'Not in the list? Tap ', b('+ Add species'), ' at the bottom of the list. Enter the common name, the Latin name or both. If the app knows the Latin name, it fills it in. A species without a Latin name is shown upright, not in italics.'),
+      h('li', {}, 'Switch names at any time with ', b('Show Latin names'), ' or ', b('Show common names'), ' at the bottom of the list. This applies to the current session only.')),
     h('h3', {}, 'Tidy the list'),
     h('ul', {},
       h('li', {}, 'At the bottom of the list tap ', b('Edit list'), '. Tap a species to hide it, or tap a dimmed one to show it again. ',
@@ -753,7 +754,7 @@ function renderSession(s) {
   const taxa = Object.keys(data);
   if (!view.taxon || !taxa.includes(view.taxon)) view.taxon = taxa[0];
 
-  const isSighting = (e, name) => e.sp === name && (e.tx === view.taxon || e.sp !== e.c);   // see speciesKey
+  const isSighting = (e, name) => e.sp === name && (e.tx === view.taxon || !sameText(e.sp, e.c));   // see speciesKey
   const countOf = name => s.events.filter(e => isSighting(e, name)).length;
   const cards = {};
 
@@ -914,6 +915,7 @@ function renderSession(s) {
     if (!view.edit) {
       const n = hiddenTotal();
       nodes.push(h('div', { class: 'listfoot' },
+        h('p', {}, h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Show Latin names' : 'Show common names')),
         h('button', { class: 'link', onclick: () => setEdit(true) }, n ? `Edit list · ${n} hidden` : 'Edit list'),
         isCustom ? [' ', h('button', { class: 'link', onclick: () => openImportDialog(render) }, 'Import list'), ' ',
           h('button', { class: 'link', onclick: exportMyList }, 'Export my list')] : null));
@@ -998,6 +1000,12 @@ function renderSession(s) {
     (groupSel || (mode === 'latin' && q ? latin : common)).focus();
   };
 
+  // Changes this session only; the start screen choice stays as it was. Earlier sightings keep the mode they were made in (e.m).
+  const switchNames = () => {
+    for (const e of s.events) if (!e.m) e.m = mode;
+    s.nameMode = mode === 'common' ? 'latin' : 'common';
+    save(); render();
+  };
   const setEdit = on => { view.edit = on; render(); };
   // Edit-mode banner above the list (Done stays reachable without scrolling a long list).
   const editBar = h('div', { class: 'editbar' });

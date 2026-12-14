@@ -38,6 +38,7 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
+- **Show Latin names** / **Show common names** at the bottom of the list switches the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 
 ### GPS positions
@@ -110,7 +111,7 @@ Good to know:
 | `taxon` | Group name, for example Bats, Birds, Mammals, Insects or Plants |
 | `species` | Latin name. If none was given, the common name (then `species` and `common_name` are the same) |
 | `common_name` | Common name, if known, as it was when the sighting was recorded (older sightings: as it is at export) |
-| `name_mode` | Whether the observer viewed `common` or `latin` names |
+| `name_mode` | Whether the observer viewed `common` or `latin` names when the sighting was recorded |
 | `count` | Always 1: one row per individual |
 | `species_source` | Where the species came from: the list, the other list, `custom` or `new` (added by hand) |
 | `timestamp_utc`, `timestamp_local` | When the tap happened |
