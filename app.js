@@ -359,7 +359,7 @@ const noteSec = () => NOTE_LENGTHS.includes(db.noteSec) ? db.noteSec : 30;
 const canRecord = () => !!(window.MediaRecorder && window.indexedDB && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const obsId = (s, e) => e.k ? `${s.id}_${String(e.k).padStart(3, '0')}` : '';
 const noteEvents = s => s.events.filter(e => e.note);
-const fmtSec = n => `${Math.floor(n / 60)}:${pad(Math.floor(n % 60))}`;
+const fmtSec = n => `${pad(Math.floor(n / 60))}:${pad(Math.floor(n % 60))}`;
 const fmtSize = b => b < 1e6 ? `${Math.max(1, Math.round(b / 1000))} KB` : `${(b / 1e6).toFixed(1)} MB`;
 function noteFile(e) {
   const sp = e.sp.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'species';
@@ -825,7 +825,7 @@ function renderSession(s) {
   // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
   const bar = h('div', { class: 'notebar' });
   const recTime = h('span', {});
-  const tickBar = () => { if (rec && rec.t0) recTime.textContent = `${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
+  const tickBar = () => { if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
   refreshBar = () => {
     const e = noteEv;
     const show = !!e && !view.edit && canRecord();
@@ -841,12 +841,14 @@ function renderSession(s) {
     recTime.textContent = on ? 'starting…' : '';
     tickBar();
     bar.classList.toggle('rec', !!(on && rec.t0));
-    bar.replaceChildren(
-      h('div', {}, h('b', {}, `${on ? '● ' : e.note ? '✓ ' : ''}${label}`),
-        h('small', {}, on ? recTime : e.note ? `Voice note ${fmtSec(e.note.d)}` : localStamp(e.t).slice(11, 16))),
-      ...(on ? [btn('', 'Stop and save voice note', stopRec, '■'), btn('', 'Discard voice note', drop, '✕')]
-        : e.note ? [btn('play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶'), btn('', 'Delete voice note', drop, '✕')]
-          : [btn('mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic'))]));
+    // The main button keeps its place in every state, so pressing the same spot twice starts and saves; ✕ is on the far side.
+    bar.replaceChildren(...[
+      on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
+      h('div', {}, h('b', {}, label),
+        h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
+      on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
+        : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
+          : btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic'))].filter(Boolean));
   };
 
   const list = h('div', { id: 'list' });

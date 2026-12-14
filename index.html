@@ -38,10 +38,13 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .dlghead h2{margin:0}
 .notebar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--g);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
 .notebar div{flex:1;min-width:0}
-.notebar div b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notebar div b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.2}
 .notebar small{color:var(--mut)}
-.notebar button{flex:none;width:56px;height:48px;border:1px solid var(--bd);border-radius:12px;background:#fff;font-size:20px;touch-action:manipulation}
+.notebar button{flex:none;width:48px;height:60px;border:1px solid var(--bd);border-radius:12px;background:#fff;font-size:20px;touch-action:manipulation}
+.notebar .main{width:30%;max-width:260px;font-size:26px}
 .notebar .mic{background:var(--g);color:#fff;border-color:var(--g)}
+.notebar .mic svg{width:30px;height:30px}
+.notebar .stop{background:var(--red);color:#fff;border-color:var(--red)}
 .notebar.rec{border-top-color:var(--red);background:#fdecea}
 .notebar.rec div b{color:var(--red)}
 .sp,.tabs,.notebar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -52,7 +55,7 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .tools input[type=search]{flex:1;padding:11px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:#fff}
 .chk{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}
 .chk input{width:20px;height:20px;margin:0}
-#list{padding:0 12px 96px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#list{padding:0 12px 108px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sp{display:flex;background:#fff;border:1px solid var(--bd);border-radius:12px;overflow:hidden;min-height:64px}
 .sp.hit{border-color:var(--g);background:var(--g2)}
 .sp.edit .tap b{font-size:.8em;font-weight:600}
