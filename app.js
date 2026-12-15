@@ -10,6 +10,7 @@ let view = { taxon: null, q: '', seenOnly: false, edit: '', picked: [], sessOpen
 let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
+let moveClosed = false;   // move banner closed; not stored, so it returns when the app is next opened
 
 // ---------- storage ----------
 function loadDb() {
@@ -786,7 +787,7 @@ function renderHome() {
 
   const customRow = h('p', {},
     h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import custom list'), ' ',
-    h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
+    h('button', { class: 'link', onclick: exportMyList }, 'Export custom list'));
   const syncCustomRow = () => { customRow.style.display = listRadioCustom.checked ? '' : 'none'; };
   listPicker.addEventListener('change', syncCustomRow);
   syncCustomRow();
@@ -884,6 +885,15 @@ function renderHome() {
         h('p', { class: 'note' }, 'Do this before recording. Already recorded something here? Export it first.'))
         : null;
 
+  // Move to isawit.app: shown only at the old address.
+  const moving = !moveClosed && location.hostname.endsWith('github.io');
+  const moveBanner = !moving ? null : h('div', { class: 'move', role: 'status' },
+    h('div', {},
+      h('b', {}, 'iSawIt is moving to isawit.app on 17/12/2026.'), ' Your data will not move by itself.',
+      h('p', {}, 'Before the switch: end your session, download each session (arrow button) and export your custom list (select Custom list).'),
+      h('p', {}, 'After it: open isawit.app, install it and import your list. Keep the old app until you have checked your files.')),
+    h('button', { 'aria-label': 'Close', onclick: e => { moveClosed = true; e.currentTarget.parentNode.remove(); } }, '✕'));
+
   const b = t => h('b', {}, t);
   const li = (...x) => h('li', {}, ...x);
   const p = (...x) => h('p', {}, ...x);
@@ -908,7 +918,7 @@ function renderHome() {
       li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
       li('Write one species per line: taxon, common name, latin name. One of the two names is enough.'),
       li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
-      li(b('Export my list'), ' saves the same format, as a backup or for another phone.')),
+      li(b('Export custom list'), ' saves the same format, as a backup or for another phone.')),
     topic('Names and adding species',
       li(b('Search'), ' finds a species. ', b('Seen'), ' shows only what you have recorded.'),
       li('Not listed? Tap ', b('+ Add species'), ' and enter the common name, Latin name or both.'),
@@ -962,6 +972,7 @@ function renderHome() {
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt')),
     h('main', {},
+      moveBanner,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot'), ' ', removeSpotBtn),

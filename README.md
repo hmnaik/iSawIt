@@ -4,6 +4,15 @@ A simple web app (PWA) for quickly logging wildlife sightings on **Barro Colorad
 
 Everything is stored on your own device. There is no account and no server.
 
+## Moving to isawit.app
+iSawIt is moving from https://hmnaik.github.io/iSawIt/ to https://isawit.app/ on 17/12/2026. Until then the new address is not live.
+
+**Your data will not move by itself:** the browser keeps data separately for each address, so the app at the new address starts empty.
+
+- **Before the switch:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export custom list** (select **Custom list**).
+- **After the switch:** open https://isawit.app/, install it to your home screen, then use **Import custom list**. Sessions cannot be imported back: they stay in your downloaded files.
+- Keep the old app until you have checked your files. Spots and hidden species have to be set up again.
+
 ---
 
 ## For users
@@ -79,7 +88,7 @@ Select **Custom list** on the start screen, then tap **Import custom list**. Cho
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
-- **Export my list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
+- **Export custom list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
