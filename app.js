@@ -804,70 +804,11 @@ const GUIDE = [
       '**Download regularly.** Clearing browser data or uninstalling **erases everything**.'] },
     { h: 'Share and explore' },
     { ul: ['iSawIt Studio, to explore your data on a computer, is planned.',
-      'You may share your data for research if you wish.'] }] },
-  { title: 'Using iSawIt? Tell us', tell: true, blocks: [] }];
+      'You may share your data for research if you wish.'] }] }];
 
 function markText(str) {   // **bold** and _italic_ to elements
   return str.split(/(\*\*.+?\*\*|_.+?_)/).map(t =>
     t.startsWith('**') ? h('b', {}, t.slice(2, -2)) : /^_.+_$/.test(t) ? h('i', {}, t.slice(1, -1)) : t);
-}
-// A small PDF writer (no library): Helvetica, A4, wrapped text. Letters outside Latin-1 are replaced.
-const HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
-  1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
-  333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
-function guidePdf() {
-  const clean = t => t.replace(/\*\*/g, '').replace(/_(.+?)_/g, '$1')
-    .replace(/[−–—]/g, '-').replace(/■/g, '[stop]').replace(/▶/g, '[play]').replace(/✕/g, '[x]').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
-    .replace(/±/g, '+/-').replace(/[^\x20-\x7e]/g, '?');
-  const wid = (t, size, bold) => [...t].reduce((a, ch) => a + (HELV[ch.charCodeAt(0) - 32] || 584), 0) * size / 1000 * (bold ? 1.1 : 1);
-  const wrap = (t, size, bold, max) => {
-    const lines = []; let cur = '';
-    for (const w of t.split(' ')) {
-      const tryLine = cur ? cur + ' ' + w : w;
-      if (cur && wid(tryLine, size, bold) > max) { lines.push(cur); cur = w; } else cur = tryLine;
-    }
-    return cur ? [...lines, cur] : lines;
-  };
-  const W = 595, H = 842, M = 54, pages = [[]];
-  let y = H - M;
-  const put = (text, x, size, bold, gap) => {
-    if (y - size < M) { pages.push([]); y = H - M; }
-    const esc = text.replace(/[\\()]/g, '\\$&').replace(/[\x80-\xff]/g, c => '\\' + c.charCodeAt(0).toString(8));
-    pages[pages.length - 1].push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${y - size} Td (${esc}) Tj ET`);
-    y -= size * 1.35 + (gap || 0);
-  };
-  put('How to use iSawIt', M, 20, true, 10);
-  GUIDE.forEach((c, i) => {
-    if (c.tell) return;
-    put(`${i + 1}. ${clean(c.title)}`, M, 14, true, 6);
-    for (const bl of c.blocks) {
-      if (bl.h) { y -= 4; put(clean(bl.h), M, 12, true, 3); }
-      for (const [list, items] of [['ol', bl.ol], ['ul', bl.ul]]) (items || []).forEach((t, j) => {
-        const lines = wrap(clean(t), 11, false, W - 2 * M - 22);
-        lines.forEach((ln, k) => {
-          if (!k) put(list === 'ol' ? `${j + 1}.` : '-', M + 4, 11, false, -11 * 1.35);
-          put(ln, M + 22, 11, false, k === lines.length - 1 ? 3 : 0);
-        });
-      });
-    }
-    y -= 10;
-  });
-  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
-  const kids = [];
-  for (const pg of pages) {
-    const stream = pg.join('\n');
-    objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objs.length} 0 R >>`);
-    kids.push(`${objs.length} 0 R`);
-  }
-  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
-  let out = '%PDF-1.4\n'; const off = [];
-  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')
-    + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return new Blob([out], { type: 'application/pdf' });
 }
 // "Using iSawIt? Tell us": the last card. Opens the user's own mail app with a prepared message; the app itself sends nothing.
 // The address is put together here so that simple spam crawlers do not find it in the source.
@@ -883,6 +824,22 @@ function tellNodes() {
     h('p', {}, 'This opens your mail app with a message ready. Nothing is sent until you press Send there.'), send];
 }
 
+async function downloadGuide() {
+  try {
+    const r = await fetch('isawit-how-to-use.pdf');
+    if (!r.ok) throw new Error(r.status);
+    saveFile(await r.blob(), 'isawit-how-to-use.pdf');
+  } catch (e) { notify('The PDF could not be loaded. Open the app once with internet and try again.'); }
+}
+function openTell() {
+  if (document.querySelector('.tellbox')) return;
+  const close = () => ov.remove();
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
+    h('div', { class: 'dialog tellbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Using iSawIt? Tell us' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Using iSawIt? Tell us'), h('button', { class: 'link', onclick: close }, 'Close')),
+      ...tellNodes()));
+  document.body.append(ov);
+}
 function openGuide() {
   if (document.querySelector('.guidebox')) return;
   let at = 0, x0 = null;
@@ -898,8 +855,7 @@ function openGuide() {
     body.replaceChildren(h('h2', {}, `${at + 1}. ${c.title}`), ...c.blocks.flatMap(bl => [
       bl.h ? h('h3', {}, bl.h) : null,
       bl.ol ? h('ol', {}, ...bl.ol.map(t => h('li', {}, ...markText(t)))) : null,
-      bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean),
-      ...(c.tell ? tellNodes() : []));
+      bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean));
     body.scrollTop = 0;
     dots.replaceChildren(...GUIDE.map((_, i) => h('span', { class: i === at ? 'dot on' : 'dot' })));
     back.style.visibility = at ? 'visible' : 'hidden';
@@ -909,7 +865,7 @@ function openGuide() {
       ontouchstart: e => { x0 = e.touches[0].clientX; },
       ontouchend: e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 60) go(at + (d < 0 ? 1 : -1)); } },
     h('div', { class: 'dlghead' }, h('span', { class: 'count' }, 'How to use'),
-      h('span', { class: 'headbtns' }, h('button', { class: 'link', onclick: () => saveFile(guidePdf(), 'isawit_how_to_use.pdf') }, 'Download PDF'), h('button', { class: 'link', onclick: close }, 'Close'))),
+      h('span', { class: 'headbtns' }, h('button', { class: 'link', onclick: downloadGuide }, 'Download PDF'), h('button', { class: 'link', onclick: close }, 'Close'))),
     body,
     h('div', { class: 'cardnav' }, back, dots, next));
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } }, box);
@@ -1082,6 +1038,7 @@ function renderHome() {
   const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
   const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
   const guide = h('button', { class: 'guidebtn', onclick: openGuide }, 'How to use iSawIt');
+  const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Using iSawIt? Tell us');
 
   const about = section('About',
     p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
@@ -1118,7 +1075,7 @@ function renderHome() {
         done.length ? h('div', { class: 'allrow' },
           h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
-      guide, about, privacy,
+      guide, tell, about, privacy,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 
