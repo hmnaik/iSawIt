@@ -201,10 +201,12 @@ function speciesSource(tx, name, listType) {
   if (baseListFor(tx, otherType).map(norm).some(x => x.n.toLowerCase() === lower)) return otherType;
   return 'new';
 }
+// Raise only when a column is added, removed or changes meaning (see README "CSV columns"). Files without the column are version 1.
+const CSV_SCHEMA = 1;
 function buildCsv(sessions) {
   const head = ['session_id', 'observer', 'spot', 'list_type', 'lat', 'lng', 'session_start', 'session_end',
     'taxon', 'species', 'common_name', 'name_mode', 'count', 'species_source', 'timestamp_utc', 'timestamp_local',
-    'accuracy_m', 'gps_age_s', 'session_lat', 'session_lng', 'observation_id', 'audio_file'];
+    'accuracy_m', 'gps_age_s', 'session_lat', 'session_lng', 'observation_id', 'audio_file', 'schema_version'];
   const rows = [head];
   for (const s of sessions) {
     const listType = s.listType || 'quick';
@@ -212,7 +214,7 @@ function buildCsv(sessions) {
       rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, eventSpecies(e).c, e.m || s.nameMode || 'latin', 1,
         speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
         e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '',
-        obsId(s, e), e.note ? noteFile(e) : '']);
+        obsId(s, e), e.note ? noteFile(e) : '', CSV_SCHEMA]);
     }
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';

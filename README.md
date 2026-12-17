@@ -136,6 +136,9 @@ Good to know:
 | `session_lat`, `session_lng` | Position at the start of the session (blank if none within the first minute) |
 | `observation_id` | Unique ID of the sighting (blank for sightings recorded before this feature) |
 | `audio_file` | Name of the voice note in the ZIP's `audio` folder (blank if none) |
+| `schema_version` | Version of this column layout (now `1`), the same on every row. It goes up only when a column is added, removed or changes meaning. Files without this column have the same layout as version 1 |
+
+Columns are only ever added at the end. A text value that starts with `=`, `+`, `-` or `@` gets a leading `'` so that spreadsheets do not run it as a formula (an apostrophe elsewhere in a name, as in Hume's Warbler, is left alone). Remove that `'` when reading the file by program.
 
 Count individuals per species by summing rows, for example with a pivot table.
 
