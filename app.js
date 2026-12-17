@@ -241,6 +241,32 @@ function stampName(prefix) {
 }
 const sessionFile = s => `isawit_${s.id}`;   // unique per session; used for CSV, ZIP and the CSV inside the ZIP
 function shareSession(s) { return shareFile(buildCsv([s]), `${sessionFile(s)}.csv`); }
+
+// ---------- map file (KML): one pin per tap that has a position, and a line joining them ----------
+// Opens in Organic Maps, Google Earth, My Maps, QGIS. Pins keep the tap time; a pin with an old GPS fix is tinted red.
+const KML_MIME = 'application/vnd.google-earth.kml+xml';
+const xmlEsc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function kmlText(s) {
+  const taps = s.events.filter(e => e.lat != null && e.lng != null);
+  if (!taps.length) return '';
+  const pins = taps.map(e => {
+    const old = (e.age || 0) > GPS_FRESH / 1000;
+    const text = `${localStamp(e.t)} · ±${e.acc ?? '?'} m · GPS fix ${e.age ?? '?'} s old${old ? ' (old fix)' : ''}`;
+    return `<Placemark><name>${xmlEsc(labelOf(eventSpecies(e), e.m || s.nameMode))}</name><description>${xmlEsc(text)}</description>`
+      + `<TimeStamp><when>${e.t}</when></TimeStamp>${old ? '<styleUrl>#old</styleUrl>' : ''}<Point><coordinates>${e.lng},${e.lat},0</coordinates></Point></Placemark>`;
+  });
+  const line = taps.length > 1
+    ? `<Placemark><name>Path of taps</name><styleUrl>#path</styleUrl><LineString><tessellate>1</tessellate><coordinates>${taps.map(e => `${e.lng},${e.lat},0`).join(' ')}</coordinates></LineString></Placemark>` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xmlEsc(`${s.spot} · ${localStamp(s.start).slice(0, 16)}`)}</name>`
+    + `<Style id="path"><LineStyle><color>ff4a6f1f</color><width>3</width></LineStyle></Style><Style id="old"><IconStyle><color>ff2026b3</color></IconStyle></Style>`
+    + `${pins.join('')}${line}</Document></kml>\n`;
+}
+async function shareMap(s) {
+  const kml = kmlText(s);
+  if (!kml) return notify('No positions were recorded in this session (GPS was off or had no signal), so there is no map file.');
+  if (!await ask('This makes a map file (KML) with the position of each tap. Open it in a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings on a map. iSawIt does not upload it anywhere.', 'Continue')) return;
+  return shareFile(kml, `${sessionFile(s)}.kml`, KML_MIME);
+}
 async function exportAll() {
   const done = db.sessions.filter(s => s.end);
   if (!await ask(`This combines all ${done.length} finished session${done.length === 1 ? '' : 's'} into one CSV file and downloads it. Voice notes are not included. Continue?`, 'Export')) return;
@@ -726,9 +752,15 @@ async function zipBlob(files) {
 }
 async function downloadSession(s) {
   const csv = new Blob([buildCsv([s])], { type: 'text/csv' });
+  const kml = kmlText(s), kmlBlob = kml ? new Blob([kml], { type: KML_MIME }) : null;
   const notes = noteEvents(s);
-  if (!notes.length) return saveFile(csv, `${sessionFile(s)}.csv`);
+  if (!notes.length) {   // no voice notes: the CSV, and (if there are positions) the map file, as two files with matching names
+    saveFile(csv, `${sessionFile(s)}.csv`);
+    if (kmlBlob) setTimeout(() => saveFile(kmlBlob, `${sessionFile(s)}.kml`), 500);   // a second download right after the first can be blocked
+    return;
+  }
   const files = [{ name: `${sessionFile(s)}.csv`, blob: csv, date: new Date() }];
+  if (kmlBlob) files.push({ name: `${sessionFile(s)}.kml`, blob: kmlBlob, date: new Date() });
   let missing = 0;
   for (const e of notes) {
     const blob = await getClip(obsId(s, e));
@@ -853,6 +885,7 @@ function renderHome() {
             notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
           h('div', { class: 'acts' },
             h('button', { onclick: () => shareSession(s) }, 'CSV'),
+            h('button', { onclick: () => shareMap(s) }, 'Map file'),
             h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
             h('button', { class: 'del', onclick: async () => {
@@ -936,7 +969,8 @@ function renderHome() {
       li('Every tap saves your position. During ', b('GPS searching'), ' it may be old or missing.'),
       li('Lock the phone during long breaks, then wait for GPS again.')),
     topic('Save your data',
-      li(b('CSV'), ' shares one session. The download arrow saves it with its voice notes.'),
+      li(b('CSV'), ' shares one session. ', b('Map file'), ' shares a map file of its positions: choose a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings.'),
+      li('The download arrow saves the CSV and the map file to your device. With voice notes, they come in one ZIP.'),
       li(b('Export all sessions'), ' makes one CSV, without voice notes.'),
       li('Clearing browser data or uninstalling ', b('erases everything'), '.')));
 
