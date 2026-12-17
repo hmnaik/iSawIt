@@ -778,33 +778,26 @@ const GUIDE = [
     { ol: ['Enter your **name**.', 'Pick a **spot**, or add one.', 'Pick a **species list**.',
       'Tap **Start session** and wait for a position, such as **GPS ±6 m**. Then tap a species for each animal you see. **−** undoes a tap.',
       'Tap **End**, then **save your data**.'] },
-    { h: 'Install the app (works offline)' },
+    { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
-      'Open it once with internet. After that you can be off the grid.',
-      'You can also use it in the browser without installing.'] }] },
+      'Open it once online. After that it works offline.'] }] },
   { title: 'Species lists', blocks: [
-    { ul: ['The built-in lists are for the **STRI research station, Panama**. **Quick** is short, **Full** has every record.',
-      '**Custom** is for anywhere in the world: **Import custom list** from a file or pasted text, or build your own. The format is strict, so start from **Download template**. **Export custom list** is a backup, or a list for your team.'] },
-    { h: 'Add and change species' },
-    { ul: ['**+ Add species** during a session. **Search** finds a species, **Seen** shows what you recorded, tabs switch groups.',
-      '**Switch to Latin names** changes the display for this session. Latin names are always in _italics_.',
-      '**Hide**, **Delete** and **Rename** are the buttons below the list. Delete and Rename work only on species you added. A species counted in this session cannot be hidden or deleted.'] }] },
+    { ul: ['The built-in lists cover the **STRI research station, Panama**. **Quick** is short, **Full** has every record.',
+      '**Custom** is for anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup.'] },
+    { h: 'Add and change' },
+    { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
+      '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
   { title: 'In the field', blocks: [
-    { h: 'Voice notes' },
-    { ul: ['After a tap, press the microphone. Android vibrates when recording starts. Press **■** to save.',
-      '**▶** plays the note. **✕** removes the note, not the sighting.'] },
-    { h: 'GPS and battery' },
-    { ul: ['Every tap saves a fresh position. Its accuracy is shown at the top.',
-      'Lock the phone during long breaks to save battery.',
-      'iSawIt does not track you. It reads GPS only during a session.'] }] },
+    { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save. **▶** plays it, **✕** removes the note, not the sighting.',
+      '**GPS:** every tap saves a fresh position, with its accuracy shown at the top.',
+      'Lock the phone during long breaks to save battery.'] }] },
   { title: 'Save and share', blocks: [
     { ul: ['Finished sessions are on the start screen.',
-      '**CSV** shares one session. **Map file** shares its positions for a map app. The **download arrow** saves the CSV and map file, in one ZIP together with any voice notes.',
-      '**Export all sessions** makes one CSV, without voice notes.',
-      '**Download regularly.** Clearing browser data or uninstalling **erases everything**.'] },
-    { h: 'Share and explore' },
-    { ul: ['iSawIt Studio, to explore your data on a computer, is planned.',
-      'You may share your data for research if you wish.'] }] }];
+      '**CSV** shares one session. **Map file** shares its positions for a map app.',
+      'The **download arrow** saves the CSV and map file, plus voice notes in a ZIP.',
+      '**Export all sessions** makes one CSV.',
+      '**Download regularly.** Clearing browser data erases everything.',
+      'iSawIt Studio, to explore data on a computer, is planned.'] }] }];
 
 function markText(str) {   // **bold** and _italic_ to elements
   return str.split(/(\*\*.+?\*\*|_.+?_)/).map(t =>
