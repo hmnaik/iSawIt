@@ -816,10 +816,9 @@ function guideText() {
   GUIDE.forEach((c, i) => {
     out.push(`${i + 1}. ${c.title.toUpperCase()}`, '');
     for (const bl of c.blocks) {
-      if (bl.h) out.push(bl.h + ':');
+      if (bl.h) out.push('', bl.h + ':');
       for (const [j, t] of (bl.ol || []).entries()) out.push(`  ${j + 1}. ${plain(t)}`);
       for (const t of bl.ul || []) out.push(`  - ${plain(t)}`);
-      if (bl.h && !bl.ol && !bl.ul) out.push('');
     }
     out.push('');
   });
@@ -840,7 +839,7 @@ function openGuide() {
     body.replaceChildren(h('h2', {}, `${at + 1}. ${c.title}`), ...c.blocks.flatMap(bl => [
       bl.h ? h('h3', {}, bl.h) : null,
       bl.ol ? h('ol', {}, ...bl.ol.map(t => h('li', {}, ...markText(t)))) : null,
-      bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]));
+      bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean));
     body.scrollTop = 0;
     dots.replaceChildren(...GUIDE.map((_, i) => h('span', { class: i === at ? 'dot on' : 'dot' })));
     back.style.visibility = at ? 'visible' : 'hidden';
