@@ -771,6 +771,103 @@ async function downloadSession(s) {
   if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
 }
 
+// ---------- how to use: four cards ----------
+// **bold** and _italic_ marks; the same text is shown in the cards and saved by "Download all steps".
+const GUIDE = [
+  { title: 'Get started', blocks: [
+    { ol: ['Enter your **name**.', 'Pick a **spot**, or add one.', 'Pick a **species list**.',
+      'Tap **Start session** and wait for a position, such as **GPS ±6 m**. Then tap a species for each animal you see. **−** undoes a tap.',
+      'Tap **End**, then **save your data**.'] },
+    { h: 'Install the app' },
+    { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
+      'Open it once online. After that it works offline.'] }] },
+  { title: 'Species lists', blocks: [
+    { ul: ['The built-in lists cover the **STRI research station, Panama**. **Quick** is short, **Full** has every record.',
+      '**Custom** is for anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup.'] },
+    { h: 'Add and change' },
+    { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
+      '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
+  { title: 'In the field', blocks: [
+    { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save. **▶** plays it, **✕** removes the note, not the sighting.',
+      '**GPS:** every tap saves a fresh position, with its accuracy shown at the top.',
+      'Lock the phone during long breaks to save battery.'] }] },
+  { title: 'Save and share', blocks: [
+    { ul: ['Finished sessions are on the start screen.',
+      '**CSV** shares one session. **Map file** shares its positions for a map app.',
+      'The **download arrow** saves the CSV and map file, plus voice notes in a ZIP.',
+      '**Export all sessions** makes one CSV.',
+      '**Download regularly.** Clearing browser data erases everything.',
+      'iSawIt Studio, to explore data on a computer, is planned.'] }] }];
+
+function markText(str) {   // **bold** and _italic_ to elements
+  return str.split(/(\*\*.+?\*\*|_.+?_)/).map(t =>
+    t.startsWith('**') ? h('b', {}, t.slice(2, -2)) : /^_.+_$/.test(t) ? h('i', {}, t.slice(1, -1)) : t);
+}
+// "Using iSawIt? Tell us": the last card. Opens the user's own mail app with a prepared message; the app itself sends nothing.
+// The address is put together here so that simple spam crawlers do not find it in the source.
+function tellNodes() {
+  const mailTo = ['hello', 'isawit.app'].join('@');
+  const choices = ['I am using iSawIt.', 'I want to contribute data.', 'I want to be a beta tester.'];
+  const boxes = choices.map(value => h('input', { type: 'checkbox', value, onchange: () => { send.disabled = !boxes.some(x => x.checked); } }));
+  const send = h('button', { class: 'primary', disabled: true, onclick: () => {
+    const body = ['Hello,', ...boxes.filter(x => x.checked).map(x => '- ' + x.value), '', 'Anything to add:', ''].join('\r\n');
+    location.href = `mailto:${mailTo}?subject=iSawIt&body=${encodeURIComponent(body)}`;
+  } }, 'Send email');
+  return [...boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(/\.$/, '').replace(' iSawIt', ' it'))),
+    h('p', {}, 'This opens your mail app with a message ready. Nothing is sent until you press Send there.'), send];
+}
+
+async function downloadGuide() {
+  try {
+    const r = await fetch('isawit-how-to-use.pdf');
+    if (!r.ok) throw new Error(r.status);
+    saveFile(await r.blob(), 'isawit-how-to-use.pdf');
+  } catch (e) { notify('The PDF could not be loaded. Open the app once with internet and try again.'); }
+}
+function openTell() {
+  if (document.querySelector('.tellbox')) return;
+  const close = () => ov.remove();
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
+    h('div', { class: 'dialog tellbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Using iSawIt? Tell us' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Using iSawIt? Tell us'), h('button', { class: 'link', onclick: close }, 'Close')),
+      ...tellNodes()));
+  document.body.append(ov);
+}
+function openGuide() {
+  if (document.querySelector('.guidebox')) return;
+  let at = 0, x0 = null;
+  const body = h('div', { class: 'cardbody' });
+  const dots = h('span', { class: 'dots' });
+  const back = h('button', { class: 'link', onclick: () => go(at - 1) }, '‹ Back');
+  const next = h('button', { class: 'link', onclick: () => go(at + 1) }, 'Next ›');
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); };
+  const go = n => {
+    at = Math.max(0, Math.min(GUIDE.length - 1, n));
+    const c = GUIDE[at];
+    body.replaceChildren(h('h2', {}, `${at + 1}. ${c.title}`), ...c.blocks.flatMap(bl => [
+      bl.h ? h('h3', {}, bl.h) : null,
+      bl.ol ? h('ol', {}, ...bl.ol.map(t => h('li', {}, ...markText(t)))) : null,
+      bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean));
+    body.scrollTop = 0;
+    dots.replaceChildren(...GUIDE.map((_, i) => h('span', { class: i === at ? 'dot on' : 'dot' })));
+    back.style.visibility = at ? 'visible' : 'hidden';
+    next.style.visibility = at < GUIDE.length - 1 ? 'visible' : 'hidden';
+  };
+  const box = h('div', { class: 'dialog guidebox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'How to use iSawIt', tabindex: '-1',
+      ontouchstart: e => { x0 = e.touches[0].clientX; },
+      ontouchend: e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 60) go(at + (d < 0 ? 1 : -1)); } },
+    h('div', { class: 'dlghead' }, h('span', { class: 'count' }, 'How to use'),
+      h('span', { class: 'headbtns' }, h('button', { class: 'link', onclick: downloadGuide }, 'Download PDF'), h('button', { class: 'link', onclick: close }, 'Close'))),
+    body,
+    h('div', { class: 'cardnav' }, back, dots, next));
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } }, box);
+  document.body.append(ov);
+  document.addEventListener('keydown', onKey);
+  go(0);
+  box.focus();
+}
+
 // ---------- views ----------
 function render() {
   clearInterval(timerId);
@@ -933,60 +1030,8 @@ function renderHome() {
   const p = (...x) => h('p', {}, ...x);
   const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
   const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
-  const topic = (title, ...x) => h('details', { class: 'topic' }, h('summary', {}, title), h('ul', {}, ...x));
-  const guide = section('How to use iSawIt',
-    h('ol', { class: 'steps' },
-      li(b('Set up: '), 'enter your name, then pick a spot and a species list.'),
-      li('Tap ', b('Start'), ' and wait for a position, such as ', b('GPS ±6 m'), '.'),
-      li(b('Tap'), ' a species once for each animal you see. ', b('−'), ' undoes a tap.'),
-      li('Tap ', b('End'), ', then ', b('save your data'), '.')),
-    topic('Install as App',
-      li('Install the app. Chrome: ', b('Install app'), '. iPhone: Share, then ', b('Add to Home Screen'), '.'),
-      li('Open it once with internet. After that it works offline.'),
-      li('Run a short test session with a voice note, and allow location and microphone.')),
-    topic('Species lists',
-      li('This app\'s built-in list is the ', b('STRI, Panama'), ' species list (Barro Colorado Island).'),
-      li(b('Quick'), ' is a short list from it, ', b('Full'), ' has all of it, ', b('Custom'), ' is your own list.'),
-      li('Working elsewhere? Use ', b('Custom list'), ' with your own species.')),
-    topic('Import and export a Custom list',
-      li('Select ', b('Custom list'), ' above, then ', b('Import custom list'), '. Use a file or paste text.'),
-      li('Write one species per line: taxon, common name, latin name. One of the two names is enough.'),
-      li('A file must start with the line ', b(LIST_HEADER), '. ', b('Download template'), ' saves an example file with every taxon you can use.'),
-      li(b('Export custom list'), ' saves the same format, as a backup or for another phone.')),
-    topic('Names and adding species',
-      li(b('Search'), ' finds a species. ', b('Seen'), ' shows only what you have recorded.'),
-      li('Not listed? Tap ', b('+ Add species'), ' and enter the common name, Latin name or both.'),
-      li('Latin names are in ', h('i', {}, 'italics'), '. ', b('Switch to Latin names'), ' changes this session only.')),
-    topic('Hide, delete or rename species',
-      li('Use the buttons below the species list.'),
-      li(b('Hide'), ': tap to hide, tap again to show.'),
-      li(b('Delete'), ' and ', b('Rename'), ' work only on species you added. Past sessions keep the old name.'),
-      li('A species counted in this session cannot be hidden or deleted.')),
-    topic('Voice notes',
-      li('After a tap, press the microphone. Speak when you feel the vibration (not on iPhone) or see the timer start, then press ', b('■'), ' to save.'),
-      li(b('▶'), ' plays the note. ', b('✕'), ' removes it but keeps the sighting.')),
-    topic('GPS and battery',
-      li('Every tap saves your position. During ', b('GPS searching'), ' it may be old or missing.'),
-      li('Lock the phone during long breaks, then wait for GPS again.')),
-    topic('Save your data',
-      li(b('CSV'), ' shares one session. ', b('Map file'), ' shares a map file of its positions: choose a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings.'),
-      li('The download arrow saves the CSV and the map file to your device. With voice notes, they come in one ZIP.'),
-      li(b('Export all sessions'), ' makes one CSV, without voice notes.'),
-      li('Clearing browser data or uninstalling ', b('erases everything'), '.')));
-
-  // Opens the user's own mail app with a prepared message; the app itself sends nothing.
-  // The address is put together here so that simple spam crawlers do not find it in the source.
-  const mailTo = ['hello', 'isawit.app'].join('@');
-  const choices = ['I am using iSawIt.', 'I want to contribute data.', 'I want to be a beta tester.'];
-  const boxes = choices.map(value => h('input', { type: 'checkbox', value, onchange: () => { send.disabled = !boxes.some(x => x.checked); } }));
-  const send = h('button', { class: 'primary', disabled: true, onclick: () => {
-    const body = ['Hello,', ...boxes.filter(x => x.checked).map(x => '- ' + x.value), '', 'Anything to add:', ''].join('\r\n');
-    location.href = `mailto:${mailTo}?subject=iSawIt&body=${encodeURIComponent(body)}`;
-  } }, 'Send email');
-  const tell = section('Using iSawIt? Tell us',
-    boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(/\.$/, '').replace(' iSawIt', ' it'))),
-    p('This opens your mail app with a message ready. Nothing is sent until you press Send there.'),
-    send);
+  const guide = h('button', { class: 'guidebtn', onclick: openGuide }, 'How to use iSawIt');
+  const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Using iSawIt? Tell us');
 
   const about = section('About',
     p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
