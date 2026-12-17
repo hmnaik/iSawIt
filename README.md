@@ -109,8 +109,9 @@ Good to know:
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen, which opens so that you can export straight away. At other times, tap it to open it; the number shows how many sessions it holds.
 - Each finished session has a **CSV** button. **Export all sessions (CSV)** asks for confirmation, then downloads one CSV with the sightings of all finished sessions. It does not include voice notes: to keep those, use the download arrow on each session.
 - On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
-- The **download arrow** saves the session on your device (usually in Downloads): a CSV file, or, if the session has voice notes, a ZIP with the CSV and an `audio` folder.
-- One session's CSV, ZIP and the CSV inside the ZIP share one name: `isawit_<observer>_<start date>T<start time>`.
+- **Map file** makes a KML file with a pin for every tap that has a GPS position (named with the species and the time) and a line joining the taps. On a phone it goes through your share sheet: choose a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings on a real map. On a computer it downloads, and Google Earth, Google My Maps or QGIS open it. A pin whose GPS position was more than 10 seconds old is red. The file stays on your device, and a session without any recorded position has no map file.
+- The **download arrow** saves the session on your device (usually in Downloads): the CSV and, if the session has GPS positions, the map file (two files with the same name), or, if the session has voice notes, one ZIP with the CSV, the map file and an `audio` folder.
+- One session's CSV, map file and ZIP (and the files inside it) share one name: `isawit_<observer>_<start date>T<start time>`.
 - **Notes** appears if the session has voice notes. Play or delete them there.
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
 - **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your Custom list, spots, hidden species and settings stay.
