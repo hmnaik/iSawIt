@@ -5,20 +5,24 @@ A simple web app (PWA) for quickly logging wildlife sightings on **Barro Colorad
 Everything is stored on your own device. There is no account and no server.
 
 ## Moving to isawit.app
-iSawIt is moving from https://hmnaik.github.io/iSawIt/ to https://isawit.app/ on 17/12/2026. Until then the new address is not live.
+iSawIt has moved from https://hmnaik.github.io/iSawIt/ to **https://isawit.app/**.
 
 **Your data will not move by itself:** the browser keeps data separately for each address, so the app at the new address starts empty.
 
-- **Before the switch:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export custom list** (select **Custom list**).
-- **After the switch:** open https://isawit.app/, install it to your home screen, then use **Import custom list**. Sessions cannot be imported back: they stay in your downloaded files.
-- Keep the old app until you have checked your files. Spots and hidden species have to be set up again.
+- **At the old address:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export custom list** (select **Custom list**).
+- **At https://isawit.app/:** install it to your home screen, then use **Import custom list**. Sessions cannot be imported back: they stay in your downloaded files.
+- Spots and hidden species have to be set up again.
+
+Free for research, education and conservation use; commercial use needs a licence.
+
+Contact: hello@isawit.app
 
 ---
 
 ## For users
 
 ### Getting started
-1. Open the app's web address in your phone's browser.
+1. Open https://isawit.app/ in your phone's browser.
 2. Optional: install it so it opens like a normal app.
    - **Android / Chrome:** tap **Install app** below **Start session**, or use the browser menu.
    - **iPhone / iPad:** tap Share, then **Add to Home Screen**. Do this before you start recording: the installed app keeps its own data, separate from Safari.
@@ -201,4 +205,4 @@ Want just a personal list without rebuilding? Use the **Custom** list in the app
 Serve the folder over HTTP (for example `python -m http.server`) and open it in a browser. Service workers need `https` or `localhost`.
 
 ### Licence
-See `License.txt`.
+See `License.txt`. Free for research, education and conservation use; commercial use needs a licence. Contact: hello@isawit.app.

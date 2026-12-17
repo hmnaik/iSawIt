@@ -886,12 +886,11 @@ function renderHome() {
         : null;
 
   // Move to isawit.app: shown only at the old address.
-  const moving = !moveClosed && location.hostname.endsWith('github.io');
+  const moving = !moveClosed && location.hostname === 'hmnaik.github.io';
   const moveBanner = !moving ? null : h('div', { class: 'move', role: 'status' },
     h('div', {},
-      h('b', {}, 'iSawIt is moving to isawit.app on 17/12/2026.'), ' Your data will not move by itself.',
-      h('p', {}, 'Before the switch: end your session, download each session (arrow button) and export your custom list (select Custom list).'),
-      h('p', {}, 'After it: open isawit.app, install it and import your list. Keep the old app until you have checked your files.')),
+      h('b', {}, 'iSawIt has moved to '), h('a', { href: 'https://isawit.app', rel: 'noopener' }, 'isawit.app'), '.',
+      ' Export your data here first; data saved at this address will not carry over.'),
     h('button', { 'aria-label': 'Close', onclick: e => { moveClosed = true; e.currentTarget.parentNode.remove(); } }, '✕'));
 
   const b = t => h('b', {}, t);
@@ -941,7 +940,7 @@ function renderHome() {
 
   // Opens the user's own mail app with a prepared message; the app itself sends nothing.
   // The address is put together here so that simple spam crawlers do not find it in the source.
-  const mailTo = ['techbirder', 'gmail.com'].join('@');
+  const mailTo = ['hello', 'isawit.app'].join('@');
   const choices = ['I am using iSawIt.', 'I want to contribute data.', 'I want to be a beta tester.'];
   const boxes = choices.map(value => h('input', { type: 'checkbox', value, onchange: () => { send.disabled = !boxes.some(x => x.checked); } }));
   const send = h('button', { class: 'primary', disabled: true, onclick: () => {
@@ -956,8 +955,8 @@ function renderHome() {
   const about = section('About',
     p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
     p('Developed by Dr. Hemal Naik (', link('www.hemalnaik.com'), ').'),
-    p(b('Test version. '), 'Please check your data and export it after every session. Found a problem or have an idea? Get in touch through the website above.'),
-    p(b('Free to use and adapt '), 'for research and private use, not for commercial use. The source code is at ', link('github.com/hmnaik/iSawIt'), '. You are welcome to make a version for your own region or species.'));
+    p(b('Test version. '), 'Please check your data and export it after every session. Found a problem or have an idea? Get in touch at hello@isawit.app.'),
+    p(b('Free to use and adapt '), 'for research, education and conservation use; commercial use needs a licence. The source code is at ', link('github.com/hmnaik/iSawIt'), '. You are welcome to make a version for your own region or species.'));
 
   const privacy = section('Privacy & data',
     p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
