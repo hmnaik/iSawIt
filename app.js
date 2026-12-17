@@ -824,6 +824,21 @@ async function downloadGuide() {
     saveFile(await r.blob(), 'isawit-how-to-use.pdf');
   } catch (e) { notify('The PDF could not be loaded. Open the app once with internet and try again.'); }
 }
+function openAbout() {
+  if (document.querySelector('.aboutbox')) return;
+  const close = () => ov.remove();
+  const mail = ['hello', 'isawit.app'].join('@');
+  const a = (href, text, ext) => h('a', ext ? { href, target: '_blank', rel: 'noopener' } : { href }, text);
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
+    h('div', { class: 'dialog aboutbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'About iSawIt' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'About iSawIt'), h('button', { class: 'link', onclick: close }, 'Close')),
+      h('p', {}, 'Designed for experts. Saves species name, GPS, timestamp and an optional voice note. Works fully offline after the first open.'),
+      h('p', {}, 'Made by Dr. Hemal Naik (', a('https://www.hemalnaik.com', 'www.hemalnaik.com', true), '). Test version: check your data and export it after every session.'),
+      h('p', {}, 'Free for non-commercial use, such as research, study and personal use. Commercial use needs a licence.'),
+      h('p', {}, 'Feature requests and problems: ', a('mailto:' + mail, mail)),
+      h('p', { class: 'small' }, 'Licence terms: ', a('License.txt', 'PolyForm Noncommercial 1.0.0', true))));
+  document.body.append(ov);
+}
 function openTell() {
   if (document.querySelector('.tellbox')) return;
   const close = () => ov.remove();
@@ -1033,11 +1048,7 @@ function renderHome() {
   const guide = h('button', { class: 'guidebtn', onclick: openGuide }, 'How to use iSawIt');
   const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Using iSawIt? Tell us');
 
-  const about = section('About',
-    p('iSawIt is a simple, offline app for recording wildlife sightings in the field. Tap a species, and the app saves the time, your position and, if you wish, a short voice note.'),
-    p('Developed by Dr. Hemal Naik (', link('www.hemalnaik.com'), ').'),
-    p(b('Test version. '), 'Please check your data and export it after every session. Found a problem or have an idea? Get in touch at hello@isawit.app.'),
-    p(b('Free to use and adapt '), 'for research, education and conservation use; commercial use needs a licence. The source code is at ', link('github.com/hmnaik/iSawIt'), '. You are welcome to make a version for your own region or species.'));
+  const about = h('button', { class: 'guidebtn', onclick: openAbout }, 'About iSawIt');
 
   const privacy = section('Privacy & data',
     p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
