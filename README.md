@@ -21,7 +21,7 @@ Contact: hello@isawit.app
 
 ## For users
 
-The app has a **Help** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Say hi?**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
+The app has a **Help** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Write us!**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
 
 ### Getting started
 1. Open https://isawit.app/ in your phone's browser.
@@ -152,7 +152,7 @@ Columns are only ever added at the end. A text value that starts with `=`, `+`, 
 Count individuals per species by summing rows, for example with a pivot table.
 
 ### Telling us you use iSawIt
-Tap **Say hi?** on the start screen, tick what applies (using it, contributing data, beta testing) and tap **Send email**. Your mail app opens with a message ready, and nothing is sent until you press **Send** there. The message holds only your choices, not your observer name, sightings or position. If you email us, we receive your email address and what you write, and use them only to reply or to send what you asked for.
+Tap **Write us!** on the start screen, tick what applies (using it, contributing data, beta testing) and tap **Send email**. Your mail app opens with a message ready, and nothing is sent until you press **Send** there. The message holds only your choices, not your observer name, sightings or position. If you email us, we receive your email address and what you write, and use them only to reply or to send what you asked for.
 
 ### Troubleshooting
 - **Update not showing:** the app opens the saved copy first and updates in the background, so reload once or twice (or close and reopen the installed app). If it still looks old, clear the site's cached files, but export first, because clearing all site data also erases your sessions.

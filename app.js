@@ -1378,7 +1378,7 @@ function renderHome() {
           h('button', { class: 'link', onclick: () => openExport(null) }, 'Export all'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       h('div', { class: 'pills' },
-        h('button', { onclick: openTell }, 'Say hi?'),
+        h('button', { onclick: openTell }, 'Write us!'),
         h('button', { onclick: openAbout }, 'About'),
         h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
