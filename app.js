@@ -696,6 +696,7 @@ const getClip = id => clipStore('readonly', st => st.get(id)).catch(() => null);
 const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEach(id => st.delete(id)); }).catch(() => {}) : null;
 
 let noteEv = null;             // sighting shown in the note bar (the latest tap)
+let groupedEv = null;          // sighting whose group size was already set (the × button then hides)
 let rec = null;                // recording in progress
 let saving = null;             // promise while a stopped recording is being written
 let refreshBar = () => {};     // set by renderSession
@@ -885,7 +886,7 @@ const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
     { ol: ['Enter your **name**.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
-      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. **−** undoes a count. Tap **End** when you are done.'] },
+      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×** in the bar and type how many. **−** undoes a count. Tap **End** when you are done.'] },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1342,6 +1343,18 @@ function renderSession(s) {
     save(); updateCard(name); updateStats(); refreshBar();
   };
 
+  // Group size: the typed number is the whole group, and the tap just made counts as its first member.
+  const addGroup = async e => {
+    const v = (await askText('How many in this group? The one you just counted is included.', 'Set')).trim();
+    if (!v) return;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 999) { notify('Enter a whole number from 1 to 999.'); return; }
+    const it = { n: e.sp, c: e.c };
+    for (let i = 1; i < n; i++) s.events.push(newEvent(s, it, e.tx));
+    groupedEv = e;
+    save(); updateCard(e.sp); updateStats(); refreshBar();
+  };
+
   // Hidden species are stored per list type: db.hidden[listType][taxon] = [latin names].
   const isCustom = s.listType === 'custom';
   const hiddenOf = tx => ((db.hidden[hkey(s.listType)] || {})[tx] || []);
@@ -1409,7 +1422,7 @@ function renderSession(s) {
   const tickBar = () => { if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
   refreshBar = () => {
     const e = noteEv;
-    const show = !!e && !view.edit && canRecord();
+    const show = !!e && !view.edit;
     bar.style.display = show ? '' : 'none';
     if (!show) return;
     const id = obsId(s, e), on = rec && rec.e === e, play = playing && playing.id === id;
@@ -1426,9 +1439,10 @@ function renderSession(s) {
       on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
       h('div', {}, nameEl('b', eventSpecies(e), mode),
         h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
+      !on && groupedEv !== e ? btn('mult', 'Set group size', () => addGroup(e), '×') : null,
       on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
         : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
-          : btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic'))].filter(Boolean));
+          : canRecord() ? btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic')) : null].filter(Boolean));
   };
 
   const list = h('div', { id: 'list' });
