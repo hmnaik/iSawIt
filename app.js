@@ -784,6 +784,7 @@ function icon(name) {
   const paths = {
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     export: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>',
+    import: '<path d="M12 3v12M8 11l4 4 4-4M5 12v8h14v-8"/>',
   };
   const el = h('span', { class: 'ico', 'aria-hidden': 'true' });
   el.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
@@ -1192,8 +1193,8 @@ function renderHome() {
     // Import and export cover only the species the user added to this location; its own list comes with the download.
     h('div', { class: 'locrow' }, placeBtn,
       h('div', { class: 'ends' },
-        h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
-        h('button', { class: 'link', onclick: exportPlaceList }, 'Export'))),
+        h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, icon('import'), ' Import'),
+        h('button', { class: 'link', onclick: exportPlaceList }, icon('export'), ' Export'))),
     h('small', {}, 'Import and export cover only the species you added to this location.')
   ] : [
     h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
@@ -1203,8 +1204,8 @@ function renderHome() {
     h('small', {}, 'Your own species, for anywhere. Build it as you go or import a file.'),
     h('div', { class: 'locrow' },
       h('div', { class: 'ends' },
-        h('button', { class: 'link', onclick: () => openImportDialog(redraw) }, 'Import'),
-        h('button', { class: 'link', onclick: exportMyList }, 'Export'))));
+        h('button', { class: 'link', onclick: () => openImportDialog(redraw) }, icon('import'), ' Import'),
+        h('button', { class: 'link', onclick: exportMyList }, icon('export'), ' Export'))));
   const listPicker = h('div', { class: 'listbox' },
     h('div', { class: 'sides' },
       h('label', { class: 'chk' }, listRadioPlace, 'Location'),
@@ -1276,21 +1277,24 @@ function renderHome() {
         const spp = countSpecies(s);
         const notes = noteEvents(s);
         return h('div', { class: 'row sess' },
-          h('div', {},
+          h('div', { class: 'sesshead' },
             h('b', {}, s.spot),
             h('small', {}, `${localStamp(s.start).slice(0, 16)} · ${s.observer}`),
-            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, s.pack.name) : null,
-            h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
-            notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
-          h('div', { class: 'acts' },
-            h('button', { onclick: () => openExport(s) }, icon('export'), ' Export'),
-            notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
-            h('button', { class: 'del', onclick: async () => {
-              if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Export first if you want to keep it. Files already exported stay on your device.`, 'Delete session', true)) {
-                deleteClips(notes.map(e => obsId(s, e)));
-                db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
-              }
-            } }, '✕')));
+            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, s.pack.name) : null),
+          // Top right corner, well away from Export, against mis-taps.
+          h('button', { class: 'del', 'aria-label': `Delete session at ${s.spot}`, onclick: async () => {
+            if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Export first if you want to keep it. Files already exported stay on your device.`, 'Delete session', true)) {
+              deleteClips(notes.map(e => obsId(s, e)));
+              db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
+            }
+          } }, '✕'),
+          h('div', { class: 'sessfoot' },
+            h('div', {},
+              h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
+              notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
+            h('div', { class: 'acts' },
+              h('button', { onclick: () => openExport(s) }, icon('export'), ' Export'),
+              notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null)));
       })
     : h('p', { class: 'note' }, 'No finished sessions yet.');
 
