@@ -879,13 +879,13 @@ async function downloadSession(s) {
 // ---------- how to use: three cards ----------
 // **bold** and _italic_ marks; the same text is shown in the cards and saved by "Download all steps".
 const GUIDE = [
-  { title: 'Get started', blocks: [
-    { ol: ['Enter your **name**.', 'Pick a **spot**, or add one.', 'Pick a **species list**.',
-      'Tap **Start session** and wait for a position, such as **GPS ±6 m**. Then tap a species for each animal you see. **−** undoes a tap.',
-      'Tap **End**, then **save your data**.'] },
+  { title: 'Get started in 3 steps', blocks: [
+    { ol: ['Enter your **name**.',
+      'Pick or add a **spot** (a place name), then pick a **species list**.',
+      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. **−** undoes a count. Tap **End** when you are done.'] },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
-      'Open it once online. After that it works offline.'] }] },
+      'Once installed, the app works offline.'] }] },
   { title: 'Species lists', blocks: [
     { ul: ['**Locations** are downloadable species lists. Each has a **Quick** list (shorter, where offered) and a **Full** list. **Import** and **Export** manage the species you add to a location.',
       '**My list** is your own list, with species or individual labels (for example "Monkey 1"). **Download template** helps with batch import.',
@@ -894,13 +894,9 @@ const GUIDE = [
     { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
-    { h: 'Logging' },
     { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save.',
-      '**GPS:** every tap saves a fresh position with its accuracy.',
-      '**Tip:** Locking phone saves battery.'] },
-    { h: 'Saving and Sharing' },
-    { ul: ['Download data of finished sessions on the start screen.',
-      'Save the data (**CSV**), the map (**Map file**, opens in **Organic Maps**) or everything (**download arrow**, ZIP with audio).',
+      '**GPS:** every tap saves a GPS position with its accuracy. **Tip:** lock the phone between sightings to save battery.',
+      '**Download:** end a session, then find its data on the start screen. Save the data (**CSV**), the map (**Map file**, opens in **Organic Maps**) or everything (**download arrow**, ZIP with audio).',
       '**Export all sessions** combines only the CSV of all sessions.',
       '**Download regularly.** Clearing browser data erases everything.',
       'Data analytics: **iSawIt Studio** coming soon.'] }] }];
