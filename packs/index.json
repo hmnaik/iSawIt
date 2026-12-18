@@ -3,7 +3,7 @@
  "packs": [
   {
    "id": "bci",
-   "name": "Barro Colorado Island",
+   "name": "STRI-Panama",
    "country": "Panama",
    "version": 1,
    "file": "packs/bci.json",
