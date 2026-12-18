@@ -1122,12 +1122,14 @@ function renderHome() {
   const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: packList === 'full' });
   const redraw = () => { keep(); render(); };
   const placeBtn = legacyLists() ? null
-    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change location' : 'Download a location');
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change' : 'Download a location');
+  if (placeBtn && hasPlace) placeBtn.setAttribute('aria-label', 'Change location');
   const placePanel = h('div', { class: 'listpanel' }, hasPlace ? [
-    h('div', { class: 'placerow' }, h('b', { class: 'placename' }, legacyLists() ? 'Built-in list' : packInfo().name), placeBtn),
-    h('div', { class: 'tools' },
+    h('b', {}, legacyLists() ? 'Built-in list' : packInfo().name),
+    h('div', { class: 'placerow' },
       h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')),
+      h('label', { class: 'chk' }, listRadioFull, 'Full list'),
+      placeBtn),
     // Import and export cover only the species the user added to this location; its own list comes with the download.
     h('div', { class: 'locrow' },
       h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
