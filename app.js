@@ -18,10 +18,11 @@ function loadDb() {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && Array.isArray(d.sessions)) {
       d.custom = d.custom || {}; d.myList = d.myList || {}; d.hidden = d.hidden || {};
+      if (d.packs === undefined) d.packs = null;   // saved before place packs existed: migrated at the next start (see migratePacks)
       return d;
     }
   } catch (e) {}
-  return { spots: [], custom: {}, myList: {}, hidden: {}, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
+  return { spots: [], custom: {}, myList: {}, hidden: {}, packs: { active: '', have: {} }, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -99,6 +100,79 @@ const sameText = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
 const noLatin = it => !!it.c && sameText(it.n, it.c);
 // Element showing a species name: Latin names are italic, so an upright name in Latin mode means "no Latin name yet".
 const nameEl = (tag, it, mode) => h(tag, { class: !noLatin(it) && labelOf(it, mode) === it.n ? 'latin' : null }, labelOf(it, mode));
+
+// ---------- place packs ----------
+// A pack is the species list of one place (packs/<id>.json, made by build_config.py). Quick and Full always come from the active pack.
+// My list (db.myList) belongs to the user and never changes with the pack. Packs are kept in IndexedDB, because the service worker cache is
+// emptied on every app update. db.packs = { active: id or '', have: { id: {name, country, version, bytes} } }; null = saved before packs existed.
+let packDb = null;
+function packStore(mode, fn) {   // like clipStore: runs fn(store) in one transaction
+  packDb = packDb || new Promise((ok, no) => {
+    const r = indexedDB.open('isawit-packs', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('packs', { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => { packDb = null; no(r.error); };
+  });
+  return packDb.then(d => new Promise((ok, no) => {
+    const t = d.transaction('packs', mode), r = fn(t.objectStore('packs'));
+    t.oncomplete = () => ok(r && r.result);
+    t.onabort = t.onerror = () => no(t.error);
+  }));
+}
+const legacyLists = () => db.packs === null;                      // no pack could be fetched yet: the list inside config.json is used
+const packInfo = () => (db.packs && db.packs.active && db.packs.have[db.packs.active]) || null;
+const hasPlaceList = () => legacyLists() || !!packInfo();
+// Makes a pack's lists the ones Quick and Full show (null = none).
+function applyPack(p) {
+  cfg.taxa = {}; cfg.taxaFull = {};
+  if (p) for (const [tx, g] of Object.entries(p.groups || {})) { cfg.taxa[tx] = g.quick || []; cfg.taxaFull[tx] = g.full || g.quick || []; }
+}
+async function fetchPackIndex() {
+  const r = await fetch('packs/index.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('index');
+  return ((await r.json()).packs || []);
+}
+// Downloads one pack, keeps it on the phone and (unless activate is false) makes it the active one.
+async function downloadPack(entry, activate = true) {
+  const r = await fetch(entry.file, { cache: 'no-cache' });
+  if (!r.ok) throw new Error('pack');
+  const p = await r.json();
+  if (!p || p.schema !== 1 || p.id !== entry.id || !p.groups) throw new Error('format');
+  await packStore('readwrite', st => st.put(p));
+  db.packs.have[p.id] = { name: p.name, country: entry.country || '', version: p.version, bytes: entry.bytes || 0 };
+  if (activate) { db.packs.active = p.id; applyPack(p); }
+  save();
+}
+// Switches to a pack that is already on the phone.
+async function usePack(id) {
+  const p = await packStore('readonly', st => st.get(id));
+  if (!p) { delete db.packs.have[id]; save(); throw new Error('missing'); }
+  db.packs.active = id; save(); applyPack(p);
+}
+async function removePack(id) {
+  await packStore('readwrite', st => st.delete(id));
+  delete db.packs.have[id];
+  if (db.packs.active === id) { db.packs.active = ''; applyPack(null); }
+  save();
+}
+// At start: loads the active pack. A stored copy that the browser lost is forgotten, so that it can be downloaded again.
+async function loadActivePack() {
+  const id = db.packs.active;
+  if (!id) return applyPack(null);
+  try { const p = await packStore('readonly', st => st.get(id)); if (p) return applyPack(p); } catch (e) {}
+  delete db.packs.have[id]; db.packs.active = ''; save(); applyPack(null);
+}
+// Phones that saved data before packs existed get Barro Colorado Island once, so that nothing changes for them.
+// Offline or failing: db.packs stays null, config.json's own list keeps working, and the next start tries again.
+async function migratePacks() {
+  if (!window.indexedDB) return;
+  db.packs = { active: '', have: {} };
+  try {
+    const entry = (await fetchPackIndex()).find(p => p.id === 'bci');
+    if (!entry) throw new Error('index');
+    await downloadPack(entry);
+  } catch (e) { db.packs = null; }
+}
 
 function baseListFor(tx, listType) {
   const full = cfg.taxaFull && cfg.taxaFull[tx];
@@ -382,7 +456,7 @@ function buildListCsv() {
   return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
-  if (!customGroups().length) return notify('Your custom list is empty. Nothing to export.');
+  if (!customGroups().length) return notify('My list is empty. Nothing to export.');
   saveFile(new Blob([buildListCsv()], { type: 'text/csv' }), stampName('isawit_mylist'));
 }
 
@@ -412,7 +486,7 @@ function openImportDialog(onDone) {
   };
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
-      h('h2', {}, 'Import custom list'),
+      h('h2', {}, 'Import my list'),
       h('label', {}, 'From a file', file),
       h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
       h('label', {}, 'Or type or paste in the field below', ta),
@@ -782,8 +856,8 @@ const GUIDE = [
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Open it once online. After that it works offline.'] }] },
   { title: 'Species lists', blocks: [
-    { ul: ['The built-in lists cover the **STRI research station, Panama**. **Quick** is short, **Full** has every record.',
-      '**Custom** is for anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup.'] },
+    { ul: ['A **place list** is the species list of one place, with a **Quick** and a **Full** version. Tap **Download a place list** (or **Change place**) on the start screen. It is saved on your phone and works offline.',
+      '**My list** is yours and works anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup. It does not change when you change place.'] },
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
@@ -883,6 +957,62 @@ function openGuide() {
   box.focus();
 }
 
+// ---------- place card: download, use, update and remove place lists ----------
+function openPlaces(onClose) {
+  if (document.querySelector('.placesbox')) return;
+  let index = null, status = 'Looking for place lists…', busy = '';
+  const body = h('div', { class: 'placelist' });
+  const close = () => { ov.remove(); onClose && onClose(); };
+  const fail = text => notify(text);
+  const run = async (id, work, errText) => {
+    if (busy) return;
+    busy = id; draw();
+    try { await work(); } catch (e) { busy = ''; draw(); return fail(errText); }
+    busy = ''; draw();
+  };
+  const rows = () => {
+    const have = db.packs.have, byId = new Map();
+    for (const p of index || []) byId.set(p.id, { ...p });
+    for (const [id, p] of Object.entries(have)) byId.set(id, { id, name: p.name, country: p.country, bytes: p.bytes, ...(byId.get(id) || {}) });
+    const all = [...byId.values()];
+    const countries = [...new Set(all.map(p => p.country || 'Other'))].sort((a, b) => a.localeCompare(b));
+    return countries.map(c => ({ c, list: all.filter(p => (p.country || 'Other') === c).sort((a, b) => a.name.localeCompare(b.name)) }));
+  };
+  const rowFor = p => {
+    const mine = db.packs.have[p.id], on = db.packs.active === p.id, here = busy === p.id;
+    const newer = !!(mine && index && p.version > mine.version && p.file);
+    const act = (label, fn, cls) => h('button', { class: cls || 'link', disabled: !!busy, onclick: fn }, here ? 'Please wait…' : label);
+    const buttons = !mine
+      ? [act('Download', () => run(p.id, async () => { await downloadPack(p); }, 'Could not download this list. Check your connection and try again.'), 'link dl')]
+      : [on ? h('span', { class: 'inuse' }, '✓ In use') : act('Use', () => run(p.id, () => usePack(p.id), 'This list could not be opened. Download it again.')),
+        newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this list. Check your connection and try again.')) : null,
+        act('Remove', async () => {
+          if (!await ask(`Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.`, 'Remove', true)) return;
+          run(p.id, () => removePack(p.id), 'Could not remove this list.');
+        }, 'link del')];
+    return h('div', { class: 'row place' },
+      h('div', {}, h('b', {}, p.name),
+        h('small', {}, [mine ? 'On this phone' : 'Not on this phone', p.bytes ? fmtSize(p.bytes) : '', newer ? 'Update available' : ''].filter(Boolean).join(' · '))),
+      h('div', { class: 'acts' }, ...buttons.filter(Boolean)));
+  };
+  function draw() {
+    const groups = rows();
+    body.replaceChildren(
+      status ? h('p', { class: 'note' }, status) : null,
+      ...groups.flatMap(g => [h('h3', {}, g.c), ...g.list.map(rowFor)]),
+      !groups.length && !status ? h('p', { class: 'note' }, 'No place lists to show.') : null);
+  }
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov && !busy) close(); } },
+    h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Place lists' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Place lists'), h('button', { class: 'link', onclick: () => !busy && close() }, 'Close')),
+      h('p', { class: 'note' }, 'A place list gives you the Quick and Full lists for one place. It is saved on this phone and works offline. My list is separate and never changes.'),
+      body));
+  document.body.append(ov);
+  draw();
+  fetchPackIndex().then(list => { index = list; status = ''; draw(); },
+    () => { status = 'Cannot reach the list of places. Showing what is on this phone.'; draw(); });
+}
+
 // ---------- views ----------
 function render() {
   clearInterval(timerId);
@@ -922,26 +1052,40 @@ function renderHome() {
     h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
     canRecord() ? h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Voice note length (maximum)'), notePicker) : null);
 
-  const listType = ['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick';
-  const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick' });
-  const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: listType === 'full' });
+  // Two separate lists: the place list (Quick and Full, from a downloaded pack) and My list (the user's own, for anywhere).
+  const hasPlace = hasPlaceList();
+  const listType = !hasPlace ? 'custom' : (['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick');
+  const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick', disabled: !hasPlace });
+  const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: listType === 'full', disabled: !hasPlace });
   const listRadioCustom = h('input', { type: 'radio', name: 'listtype', value: 'custom', checked: listType === 'custom' });
-  const listPicker = h('div', { class: 'tools' },
-    h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-    h('label', { class: 'chk' }, listRadioFull, 'Full checklist'),
-    h('label', { class: 'chk' }, listRadioCustom, 'Custom list (build your own)'));
-
+  const placeBtn = legacyLists() ? null
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(() => { keep(); render(); }) }, hasPlace ? 'Change place' : 'Download a place list');
+  const placeBox = h('div', { class: 'listbox' },
+    h('div', { class: 'listhead' }, h('b', {}, 'Place list'), h('span', { class: 'placename' }, hasPlace ? (legacyLists() ? 'Built-in list' : packInfo().name) : 'None on this phone')),
+    hasPlace ? h('div', { class: 'tools' },
+      h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
+      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')) : h('p', { class: 'note' }, 'Download the species list for your place. It works offline afterwards.'),
+    placeBtn);
   const customRow = h('p', {},
-    h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import custom list'), ' ',
-    h('button', { class: 'link', onclick: exportMyList }, 'Export custom list'));
-  const syncCustomRow = () => { customRow.style.display = listRadioCustom.checked ? '' : 'none'; };
-  listPicker.addEventListener('change', syncCustomRow);
-  syncCustomRow();
+    h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import my list'), ' ',
+    h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
+  const myBox = h('div', { class: 'listbox' },
+    h('label', { class: 'chk' }, listRadioCustom, h('b', {}, 'My list')),
+    h('small', {}, 'Your own species, for anywhere. Build it as you go or import a file.'),
+    customRow);
+  const listPicker = h('div', {}, placeBox, myBox);
+  const syncLists = () => {
+    customRow.style.display = listRadioCustom.checked ? '' : 'none';
+    placeBox.classList.toggle('on', !listRadioCustom.checked);
+    myBox.classList.toggle('on', listRadioCustom.checked);
+  };
+  listPicker.addEventListener('change', syncLists);
+  syncLists();
 
   // Keeps what is already filled in when the screen is drawn again.
   const keep = () => {
     db.observer = obs.value.trim();
-    db.lastListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    if (hasPlace) db.lastListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
     db.lastSpot = spotSel.value;
     save();
   };
@@ -972,6 +1116,7 @@ function renderHome() {
     if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
     if (!spotSel.value) return notify('Select a spot.');
     const chosenListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    if (chosenListType !== 'custom' && !hasPlace) return notify('Download a place list first, or choose My list.');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
@@ -1068,7 +1213,6 @@ function renderHome() {
       h('label', {}, 'Spot', spotSel),
       h('p', {}, h('button', { class: 'link', onclick: addSpot }, '+ Add spot'), ' ', removeSpotBtn),
       h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species list'), listPicker),
-      customRow,
       advanced,
       h('button', { class: 'primary', onclick: start }, 'Start session'),
       installRow,
@@ -1171,14 +1315,14 @@ function renderSession(s) {
     if (!n) return;
     const names = view.picked.map(p => labelOf(data[p.tx].find(x => x.n === p.n), mode));
     const what = n <= 5 ? names.join(', ') : `${names.slice(0, 4).join(', ')} and ${n - 4} more`;
-    if (!await ask(`Delete ${n} species from ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
+    if (!await ask(`Delete ${n} species from ${isCustom ? 'My list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
     for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
   const deleteAllOwn = async () => {
     const all = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
     if (!all.length) return;
-    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
+    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'My list' : 'your added species (Quick and Full lists)'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1229,7 +1373,7 @@ function renderSession(s) {
     for (const k of Object.keys(cards)) delete cards[k];
     if (isCustom && !taxa.length) {
       list.replaceChildren(
-        h('p', { class: 'empty' }, 'Your custom list is empty. Group tabs appear when you add species. You can also import a list on the start screen.'),
+        h('p', { class: 'empty' }, 'My list is empty. Group tabs appear when you add species. You can also import a list on the start screen.'),
         h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species to my list'));
       return;
     }
@@ -1260,7 +1404,7 @@ function renderSession(s) {
     });
     if (!nodes.length) {
       nodes.push(h('p', { class: 'empty' }, view.edit && !q && !view.seenOnly ? 'You have not added any species to this group.' : view.seenOnly ? 'Nothing recorded in this group yet.'
-        : (isCustom && !q ? 'Your custom list is empty for this group. Add your first species below.' : 'No match.')));
+        : (isCustom && !q ? 'My list is empty for this group. Add your first species below.' : 'No match.')));
     }
     if (!view.edit) nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, isCustom ? '+ Add species to my list' : '+ Add species not in list'));
     if (!view.edit) {
@@ -1375,6 +1519,8 @@ async function boot() {
   } catch (e) {
     try { const r = await fetch('config.json'); if (r.ok) cfg = Object.assign(cfg, await r.json()); } catch (e2) {}
   }
+  if (db.packs === null) await migratePacks();
+  if (db.packs) await loadActivePack();
   document.title = cfg.title || 'iSawIt';
   render();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

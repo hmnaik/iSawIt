@@ -3,10 +3,11 @@
  "packs": [
   {
    "id": "bci",
-   "name": "Barro Colorado Island, Panama",
+   "name": "Barro Colorado Island",
+   "country": "Panama",
    "version": 1,
    "file": "packs/bci.json",
-   "bytes": 78673,
+   "bytes": 78684,
    "groups": {
     "Bats": 44,
     "Birds": 48,

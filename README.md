@@ -9,8 +9,8 @@ iSawIt has moved from https://hmnaik.github.io/iSawIt/ to **https://isawit.app/*
 
 **Your data will not move by itself:** the browser keeps data separately for each address, so the app at the new address starts empty.
 
-- **At the old address:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export custom list** (select **Custom list**).
-- **At https://isawit.app/:** install it to your home screen, then use **Import custom list**. Sessions cannot be imported back: they stay in your downloaded files.
+- **At the old address:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export my list** (select **My list**).
+- **At https://isawit.app/:** install it to your home screen, then use **Import my list**. Sessions cannot be imported back: they stay in your downloaded files.
 - Spots and hidden species have to be set up again.
 
 Free for research, education and conservation use; commercial use needs a licence.
@@ -44,12 +44,13 @@ On the start screen, fill in:
 Tap **Start session**. Allow location access (precise, if your phone asks) so that every sighting gets its own GPS position. The screen and GPS stay on while a session is running.
 
 ### Choosing a species list
-- **Quick list:** a short list of common species for each group. Note: the Insects Quick list currently holds only 50 species, as a test.
-- **Full checklist:** every species in the BCI checklists (about 1,940 insects, plus bats, birds and mammals).
-- **Custom list (build your own):** starts empty. You add only the species you want, and they are kept for all future sessions. This list is separate from Quick and Full: species you add to Custom do not appear there, and the reverse.
+There are two separate lists on the start screen.
+- **Place list:** the species list of one place, with a **Quick list** and a **Full checklist**. A new phone has none: tap **Download a place list**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a place is on the phone, the same button reads **Change place**. The card it opens lists the available places by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a place list never touches your sessions. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
+- **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change place. Species you add to My list do not appear in the place list, and the reverse.
+- The place list needs internet once (to download); counting needs none. Offline phones that already have a place list keep working.
 
 ### Recording sightings
-- Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. A Custom list shows only the groups you have put species in (see below).
+- Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
@@ -84,26 +85,26 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
-- In Quick and Full, added species are kept for future Quick and Full sessions. In Custom, they are kept in your Custom list.
+- In Quick and Full, added species are kept for future Quick and Full sessions. In My list, they are kept in your list.
 
-### Importing and exporting your Custom list
-Select **Custom list** on the start screen, then tap **Import custom list**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
+### Importing and exporting My list
+Select **My list** on the start screen, then tap **Import my list**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
 - One species per line: taxon, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
 - A file must start with the header `taxon,common name,latin name`; without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
 - Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
-- **Export custom list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
+- **Export my list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
-- **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and Custom.
+- **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and My list.
 - **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records. **Delete all** (shown while nothing is selected) removes every species you added, in all groups of that list, after one confirmation. Built-in species are never removed.
 - **Rename:** tap a species, correct its names and tap **Save**. The sightings of the current session get the new name too. Past sessions keep the old name.
 
 Good to know:
-- Delete and Rename work on every species in a Custom list. In Quick and Full they work only on species you added yourself, and appear only if there are any. Built-in species can only be hidden.
+- Delete and Rename work on every species in My list. In Quick and Full they work only on species you added yourself, and appear only if there are any. Built-in species can only be hidden.
 - A species already counted in the current session cannot be hidden or deleted. Undo its records with **−** first.
 - Adding a hidden species again makes it visible.
 
@@ -116,9 +117,9 @@ Good to know:
 - One session's CSV, map file and ZIP (and the files inside it) share one name: `isawit_<observer>_<start date>T<start time>`.
 - **Notes** appears if the session has voice notes. Play or delete them there.
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
-- **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your Custom list, spots, hidden species and settings stay.
+- **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your My list, spots, hidden species and settings stay.
 
-**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your Custom list and your hidden species.
+**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded place lists and your hidden species.
 
 ### CSV columns
 | Column | Meaning |

@@ -52,7 +52,7 @@ print({k: len(v) for k, v in data.items()})
 # One pack = one place: {"schema": 1, "id", "name", "version", "groups": {group: {"quick": [...], "full": [...]}}}.
 # Quick and Full always both exist; they are the same list unless the group is in QUICK_LIMIT. Raise "version" when a pack's species change.
 # packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
-PACKS = [{"id": "bci", "name": "Barro Colorado Island, Panama", "version": 1, "files": FILES}]
+PACKS = [{"id": "bci", "name": "Barro Colorado Island", "country": "Panama", "version": 1, "files": FILES}]
 os.makedirs("packs", exist_ok=True)
 index = []
 for p in PACKS:
@@ -60,11 +60,11 @@ for p in PACKS:
     for tx in p["files"]:
         full = data[tx]
         groups[tx] = {"quick": full[:QUICK_LIMIT[tx]] if tx in QUICK_LIMIT else full, "full": full}
-    pack = {"schema": 1, "id": p["id"], "name": p["name"], "version": p["version"], "groups": groups}
+    pack = {"schema": 1, "id": p["id"], "name": p["name"], "country": p["country"], "version": p["version"], "groups": groups}
     path = "packs/%s.json" % p["id"]
     with open(path, "w", encoding="utf-8") as f:
         json.dump(pack, f, ensure_ascii=False, separators=(",", ":"))
-    index.append({"id": p["id"], "name": p["name"], "version": p["version"], "file": path, "bytes": os.path.getsize(path),
+    index.append({"id": p["id"], "name": p["name"], "country": p["country"], "version": p["version"], "file": path, "bytes": os.path.getsize(path),
                   "groups": {tx: len(g["full"]) for tx, g in groups.items()}})
 with open("packs/index.json", "w", encoding="utf-8") as f:
     json.dump({"schema": 1, "packs": index}, f, ensure_ascii=False, indent=1)

@@ -1,6 +1,6 @@
 // Offline cache: serve from cache immediately, refresh in the background.
 // Bump CACHE when you change files so old caches are dropped.
-const CACHE = 'isawit-bci-v42';
+const CACHE = 'isawit-bci-v43';
 const SHELL = ['./', 'index.html', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'isawit-how-to-use.pdf', 'License.txt'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,9 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  // Place packs are not part of the app files: they are always fetched fresh and kept by the app itself (IndexedDB).
+  if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/packs/')) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
       const net = fetch(req, { cache: 'no-cache' }).then(res => {
