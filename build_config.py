@@ -52,14 +52,21 @@ print({k: len(v) for k, v in data.items()})
 # One pack = one place: {"schema": 1, "id", "name", "version", "groups": {group: {"quick": [...], "full": [...]}}}.
 # Quick and Full always both exist; they are the same list unless the group is in QUICK_LIMIT. Raise "version" when a pack's species change.
 # packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
-PACKS = [{"id": "bci", "name": "Barro Colorado Island", "country": "Panama", "version": 1, "files": FILES}]
+# Each pack: files = {group: CSV pattern}; quick_limit = {group: N} makes Quick the first N species (otherwise Quick = Full).
+PACKS = [
+    {"id": "bci", "name": "Barro Colorado Island", "country": "Panama", "version": 1, "files": FILES, "quick_limit": QUICK_LIMIT},
+    # Test list: bird species recorded in a box around Kaziranga NP (GBIF occurrence records, English names from GBIF). Replace with a checked list.
+    {"id": "kaziranga-test", "name": "Kaziranga National Park (test list)", "country": "India", "version": 1,
+     "files": {"Birds": "kaziranga_birds_test.csv"}, "quick_limit": {}},
+]
 os.makedirs("packs", exist_ok=True)
 index = []
 for p in PACKS:
     groups = {}
-    for tx in p["files"]:
-        full = data[tx]
-        groups[tx] = {"quick": full[:QUICK_LIMIT[tx]] if tx in QUICK_LIMIT else full, "full": full}
+    for tx, pattern in p["files"].items():
+        full = load(pattern)
+        limit = p["quick_limit"].get(tx)
+        groups[tx] = {"quick": full[:limit] if limit else full, "full": full}
     pack = {"schema": 1, "id": p["id"], "name": p["name"], "country": p["country"], "version": p["version"], "groups": groups}
     path = "packs/%s.json" % p["id"]
     with open(path, "w", encoding="utf-8") as f:

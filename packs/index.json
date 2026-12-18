@@ -14,6 +14,17 @@
     "Mammals": 82,
     "Insects": 1939
    }
+  },
+  {
+   "id": "kaziranga-test",
+   "name": "Kaziranga National Park (test list)",
+   "country": "India",
+   "version": 1,
+   "file": "packs/kaziranga-test.json",
+   "bytes": 58091,
+   "groups": {
+    "Birds": 560
+   }
   }
  ]
 }
