@@ -11,7 +11,7 @@ let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
 let moveClosed = false;   // move banner closed; not stored, so it returns when the app is next opened
-let helpWiggled = false;  // the Help button wiggles once, not on every redraw of the start screen
+let wiggleUntil = 0;      // the Help button wiggles on the first visit; redraws within this time keep the wiggle
 
 // ---------- storage ----------
 function loadDb() {
@@ -1263,8 +1263,8 @@ function renderHome() {
     h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
     h('div', {}, h('b', {}, 'iSawIt: See it. Tap it. Logged.'), h('p', {}, 'New here? Tap ', h('b', {}, 'Help'), ' for 3 quick steps.')),
     h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
-  const wiggle = welcome && !helpWiggled;
-  if (wiggle) helpWiggled = true;
+  if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
+  const wiggle = welcome && Date.now() < wiggleUntil;
 
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt'),
