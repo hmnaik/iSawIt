@@ -998,8 +998,8 @@ function renderHome() {
           h('div', { class: 'acts' },
             h('button', { onclick: () => shareSession(s) }, 'CSV'),
             h('button', { onclick: () => shareMap(s) }, 'Map file'),
-            h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
+            h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             h('button', { class: 'del', onclick: async () => {
               if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Download first if you want to keep it. Files already downloaded stay on your device.`, 'Delete session', true)) {
                 deleteClips(notes.map(e => obsId(s, e)));
