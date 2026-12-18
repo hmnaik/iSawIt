@@ -1111,46 +1111,55 @@ function renderHome() {
     h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Species names'), namePicker),
     canRecord() ? h('div', { class: 'field' }, h('span', { class: 'fieldlabel' }, 'Voice note length (maximum)'), notePicker) : null);
 
-  // Two separate lists: the place list (Quick and Full, from a downloaded pack) and My list (the user's own, for anywhere).
+  // One card, two separate lists: the location list (Quick and Full, from a downloaded pack) and My list (the user's own, for anywhere).
+  // Only the chosen side's controls are shown. A new user starts on Location, so that the download button is in view.
   const hasPlace = hasPlaceList();
-  const listType = !hasPlace ? 'custom' : (['full', 'custom'].includes(db.lastListType) ? db.lastListType : 'quick');
-  const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: listType === 'quick', disabled: !hasPlace });
-  const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: listType === 'full', disabled: !hasPlace });
-  const listRadioCustom = h('input', { type: 'radio', name: 'listtype', value: 'custom', checked: listType === 'custom' });
+  const mine = db.lastListType === 'custom';
+  const packList = (mine ? db.lastPackList : db.lastListType) === 'full' ? 'full' : 'quick';
+  const listRadioPlace = h('input', { type: 'radio', name: 'listside', value: 'place', checked: !mine });
+  const listRadioCustom = h('input', { type: 'radio', name: 'listside', value: 'custom', checked: mine });
+  const listRadioQuick = h('input', { type: 'radio', name: 'listtype', value: 'quick', checked: packList === 'quick' });
+  const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: packList === 'full' });
+  const redraw = () => { keep(); render(); };
   const placeBtn = legacyLists() ? null
-    : h('button', { class: 'placebtn', onclick: () => openPlaces(() => { keep(); render(); }) }, hasPlace ? 'Change location' : 'Download a location');
-  // Import and export cover only the species the user added to this location; its own list comes with the download.
-  const impBtn = !hasPlace ? null : h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }, 'place') }, 'Import');
-  const expBtn = !hasPlace ? null : h('button', { class: 'link', onclick: exportPlaceList }, 'Export');
-  const placeNote = !hasPlace ? null : h('small', {}, 'Import and export cover only the species you added to this location.');
-  const placeBox = h('div', { class: 'listbox' },
-    h('div', { class: 'listhead' }, h('b', {}, 'Location'), h('span', { class: 'placename' }, hasPlace ? (legacyLists() ? 'Built-in list' : packInfo().name) : 'None on this phone')),
-    hasPlace ? h('div', { class: 'tools' },
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change location' : 'Download a location');
+  const placePanel = h('div', { class: 'listpanel' }, hasPlace ? [
+    h('div', { class: 'placerow' }, h('b', { class: 'placename' }, legacyLists() ? 'Built-in list' : packInfo().name), placeBtn),
+    h('div', { class: 'tools' },
       h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')) : h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
-    h('div', { class: 'locrow' }, placeBtn, impBtn, expBtn),
-    placeNote);
-  const customRow = h('p', {},
-    h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import my list'), ' ',
-    h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
-  const myBox = h('div', { class: 'listbox' },
-    h('label', { class: 'chk' }, listRadioCustom, h('b', {}, 'My list')),
+      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')),
+    // Import and export cover only the species the user added to this location; its own list comes with the download.
+    h('div', { class: 'locrow' },
+      h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
+      h('button', { class: 'link', onclick: exportPlaceList }, 'Export')),
+    h('small', {}, 'Import and export cover only the species you added to this location.')
+  ] : [
+    h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
+    placeBtn
+  ]);
+  const myPanel = h('div', { class: 'listpanel' },
     h('small', {}, 'Your own species, for anywhere. Build it as you go or import a file.'),
-    customRow);
-  const listPicker = h('div', {}, placeBox, myBox);
+    h('div', { class: 'locrow' },
+      h('button', { class: 'link', onclick: () => openImportDialog(redraw) }, 'Import'),
+      h('button', { class: 'link', onclick: exportMyList }, 'Export')));
+  const listPicker = h('div', { class: 'listbox' },
+    h('div', { class: 'sides' },
+      h('label', { class: 'chk' }, listRadioPlace, 'Location'),
+      h('label', { class: 'chk' }, listRadioCustom, 'My list')),
+    placePanel, myPanel);
   const syncLists = () => {
-    customRow.style.display = listRadioCustom.checked ? '' : 'none';
-    for (const el of [impBtn, expBtn, placeNote]) if (el) el.style.display = listRadioCustom.checked ? 'none' : '';
-    placeBox.classList.toggle('on', !listRadioCustom.checked);
-    myBox.classList.toggle('on', listRadioCustom.checked);
+    placePanel.style.display = listRadioCustom.checked ? 'none' : '';
+    myPanel.style.display = listRadioCustom.checked ? '' : 'none';
   };
   listPicker.addEventListener('change', syncLists);
   syncLists();
+  const chosenList = () => listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
 
   // Keeps what is already filled in when the screen is drawn again.
   const keep = () => {
     db.observer = obs.value.trim();
-    if (hasPlace) db.lastListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    db.lastListType = chosenList();
+    if (hasPlace) db.lastPackList = listRadioFull.checked ? 'full' : 'quick';
     db.lastSpot = spotSel.value;
     save();
   };
@@ -1180,7 +1189,7 @@ function renderHome() {
     const observer = obs.value.trim();
     if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
     if (!spotSel.value) return notify('Select a spot.');
-    const chosenListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
+    const chosenListType = chosenList();
     if (chosenListType !== 'custom' && !hasPlace) return notify('Download a location first, or choose My list.');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
@@ -1191,6 +1200,7 @@ function renderHome() {
     db.sessions.push(s);
     db.helpSeen = true;
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
+    if (hasPlace) db.lastPackList = listRadioFull.checked ? 'full' : 'quick';
     save();
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
     view.q = ''; view.seenOnly = false; view.edit = '';

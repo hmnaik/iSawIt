@@ -9,8 +9,8 @@ iSawIt has moved from https://hmnaik.github.io/iSawIt/ to **https://isawit.app/*
 
 **Your data will not move by itself:** the browser keeps data separately for each address, so the app at the new address starts empty.
 
-- **At the old address:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and use **Export my list** (select **My list**).
-- **At https://isawit.app/:** install it to your home screen, then use **Import my list**. Sessions cannot be imported back: they stay in your downloaded files.
+- **At the old address:** end your session, save each finished session with its download arrow (a ZIP if it has voice notes; **Export all sessions** leaves the notes out), and select **My list** and use **Export**.
+- **At https://isawit.app/:** install it to your home screen, then select **My list** and use **Import**. Sessions cannot be imported back: they stay in your downloaded files.
 - Spots and hidden species have to be set up again.
 
 Free for research, education and conservation use; commercial use needs a licence.
@@ -45,7 +45,8 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 
 ### Choosing a species list
 There are two separate lists on the start screen.
-- **Location:** the species list of one place, with a **Quick list** and a **Full checklist**. A new phone has none: tap **Download a location**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a location is on the phone, the same button reads **Change location**. The card it opens lists the available locations by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a location never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Next to **Change location** are **Import** and **Export**: they cover only the species *you added* to that location (the built-in list always comes from the download, so it is never exported). Each location has its own additions and its own hidden species; export gives a file named after the location. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
+- The **Species list** card has two choices, **Location** (left, preselected on a new phone) and **My list** (right). Only the controls of the chosen one are shown.
+- **Location:** the species list of one place, with a **Quick list** and a **Full checklist**. A new phone has none: tap **Download a location**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a location is on the phone, the same button reads **Change location**. The card it opens lists the available locations by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a location never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Below the Quick and Full choice are **Import** and **Export**: they cover only the species *you added* to that location (the built-in list always comes from the download, so it is never exported). Each location has its own additions and its own hidden species; export gives a file named after the location. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
 - **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change location. Species you add to My list do not appear in a location, and the reverse.
 - A location needs internet once (to download); counting needs none. Offline phones that already have a location keep working.
 
@@ -90,14 +91,14 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - In Quick and Full, added species are kept for that location's future Quick and Full sessions. In My list, they are kept in your list.
 
 ### Importing and exporting My list
-Select **My list** on the start screen, then tap **Import my list**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
+Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
 - One species per line: taxon, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
 - A file must start with the header `taxon,common name,latin name`; without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
 - Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
-- **Export my list** downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
+- **Export** (with **My list** selected) downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
@@ -201,7 +202,7 @@ The app is plain files with no server, so you can build your own copy for any re
 9. **Publish.** Upload the whole folder to any static host over `https` (GitHub Pages, Netlify and similar). Do not leave out any file listed in `SHELL` in `sw.js`. Each site keeps its own data, so your version does not share anything with other copies.
 10. **After later changes**, rebuild and bump `CACHE` in `sw.js`, as above.
 
-Want just a personal list without rebuilding? Use the **Custom** list in the app and **Import custom list** instead.
+Want just a personal list without rebuilding? Use **My list** in the app and its **Import** instead.
 
 ### Local data model (browser localStorage, key `bm.v1`)
 - `sessions`: recorded sessions, each with its events.
