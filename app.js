@@ -896,7 +896,7 @@ const GUIDE = [
   { title: 'Logging and storing', blocks: [
     { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save.',
       '**GPS:** every tap saves a GPS position with its accuracy. **Tip:** lock the phone between sightings to save battery.',
-      '**Download:** end a session, then find its data on the start screen. Save the data (**CSV**), the map (**Map file**, opens in **Organic Maps**) or everything (**download arrow**, ZIP with audio).',
+      '**Download:** end a session, then find its data on the start screen. Save the locations (**CSV**) and the map file (**KML**) separately, or the complete session with audio (ZIP) using the **download arrow**. The map file opens in **Organic Maps**.',
       '**Export all sessions** combines only the CSV of all sessions.',
       '**Download regularly.** Clearing browser data erases everything.',
       'Data analytics: **iSawIt Studio** coming soon.'] }] }];
