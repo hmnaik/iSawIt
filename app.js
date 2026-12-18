@@ -18,11 +18,17 @@ function loadDb() {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && Array.isArray(d.sessions)) {
       d.custom = d.custom || {}; d.myList = d.myList || {}; d.hidden = d.hidden || {};
+      if (d.added === undefined) {
+        // Species added to Quick/Full and their hidden flags belonged to the one built-in list (Barro Colorado Island); they now belong to a location.
+        // The old keys (custom, hidden.quick/full) stay untouched as a backup and are no longer read.
+        d.added = Object.keys(d.custom).length ? { bci: JSON.parse(JSON.stringify(d.custom)) } : {};
+        for (const t of ['quick', 'full']) if (d.hidden[t]) d.hidden['bci:' + t] = JSON.parse(JSON.stringify(d.hidden[t]));
+      }
       if (d.packs === undefined) d.packs = null;   // saved before place packs existed: migrated at the next start (see migratePacks)
       return d;
     }
   } catch (e) {}
-  return { spots: [], custom: {}, myList: {}, hidden: {}, packs: { active: '', have: {} }, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
+  return { spots: [], custom: {}, myList: {}, hidden: {}, added: {}, packs: { active: '', have: {} }, sessions: [], active: null, observer: '', lastSpot: '', lastListType: 'quick' };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -120,6 +126,10 @@ function packStore(mode, fn) {   // like clipStore: runs fn(store) in one transa
   }));
 }
 const legacyLists = () => db.packs === null;                      // no pack could be fetched yet: the list inside config.json is used
+// Where the user's own additions and hidden flags for the active location live. Before a pack is fetched, the list in config.json is Barro Colorado Island.
+const packId = () => db.packs === null ? 'bci' : (db.packs.active || '');
+const added = () => (db.added[packId()] = db.added[packId()] || {});            // species the user added to this location: {group: [{n, c?}]}
+const hkey = list => list === 'custom' ? 'custom' : packId() + ':' + list;       // key of db.hidden
 const packInfo = () => (db.packs && db.packs.active && db.packs.have[db.packs.active]) || null;
 const hasPlaceList = () => legacyLists() || !!packInfo();
 // Makes a pack's lists the ones Quick and Full show (null = none).
@@ -192,7 +202,8 @@ function speciesByTaxon(listType, mode) {
   for (const tx of taxa) {
     out[tx] = baseListFor(tx, listType).map(norm).sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
   }
-  for (const [tx, list] of Object.entries(db.custom)) {
+  for (const [tx, list] of Object.entries(added())) {
+    if (!list.length) continue;
     out[tx] = out[tx] || [];
     for (const it of list) if (!out[tx].some(x => x.n.toLowerCase() === it.n.toLowerCase())) out[tx].push(it);
   }
@@ -202,7 +213,7 @@ function speciesByTaxon(listType, mode) {
 // so picking a name that exists in the "other" tier reuses its scientific name instead of duplicating it.
 function knownSpecies(tx, name) {
   const lower = name.toLowerCase();
-  const pools = [(cfg.taxa || {})[tx] || [], (cfg.taxaFull || {})[tx] || [], db.custom[tx] || [], db.myList[tx] || []];
+  const pools = [(cfg.taxa || {})[tx] || [], (cfg.taxaFull || {})[tx] || [], added()[tx] || [], db.myList[tx] || []];
   for (const pool of pools) {
     const hit = pool.map(norm).find(x => x.n.toLowerCase() === lower);
     if (hit) return hit;
@@ -229,8 +240,8 @@ const speciesKey = e => (e.c && sameText(e.sp, e.c) ? e.tx + '|' : '') + e.sp;
 const countSpecies = s => new Set(s.events.map(speciesKey)).size;
 
 // ---------- changing the user's own species ----------
-// list: 'custom' (db.myList) or anything else (db.custom, shared by Quick and Full). Hidden flags are kept per list type.
-const hiddenTypes = list => (list === 'custom' ? ['custom'] : ['quick', 'full']);
+// list: 'custom' (db.myList) or anything else (the species added to the active location, shared by its Quick and Full). Hidden flags are kept per list type and location.
+const hiddenTypes = list => (list === 'custom' ? ['custom'] : [hkey('quick'), hkey('full')]);
 // Older sightings have no common name of their own: store it before the species changes, so past sessions stay as they are.
 function freezeCommon(tx, n) {
   for (const s of db.sessions) for (const e of s.events) if (e.c === undefined && e.tx === tx && e.sp === n) e.c = eventSpecies(e).c;
@@ -248,7 +259,7 @@ function renameOwn(list, tx, it, n, c) {
   }
 }
 function deleteOwn(list, tx, n) {
-  const store = list === 'custom' ? db.myList : db.custom;
+  const store = list === 'custom' ? db.myList : added();
   freezeCommon(tx, n);
   store[tx] = (store[tx] || []).filter(x => !sameText(x.n, n));
   if (!store[tx].length) delete store[tx];   // an empty Custom group loses its tab
@@ -360,7 +371,11 @@ const sortGroups = names => {
   return [...names].sort((a, b) => pos(a) - pos(b));
 };
 // Custom list groups that actually hold species (a group with no species has no tab).
-const customGroups = () => sortGroups(Object.keys(db.myList).filter(k => (db.myList[k] || []).length));
+// target: 'custom' = My list (db.myList), 'place' = the species the user added to the active location.
+const storeOf = target => target === 'place' ? added() : db.myList;
+const groupsOf = store => sortGroups(Object.keys(store).filter(k => (store[k] || []).length));
+const customGroups = () => groupsOf(db.myList);
+const placeName = () => packInfo() ? packInfo().name : 'Barro Colorado Island';
 const LIST_HEADER = 'taxon,common name,latin name';
 // One example per group for the template and the paste box. A group without one here gets its first built-in species.
 const EXAMPLES = {
@@ -429,38 +444,46 @@ function parseListText(text, isFile) {
   return { items };
 }
 
-function importListItems(items) {
+function importListItems(items, target = 'custom') {
+  const place = target === 'place', store = storeOf(target);
   let added = 0, updated = 0, skipped = 0;
   const before = {};   // species that were in the list before this import, by group
-  for (const it of items) before[it.tx] = before[it.tx] || [...(db.myList[it.tx] || [])];
+  for (const it of items) before[it.tx] = before[it.tx] || [...(store[it.tx] || [])];
   for (const { tx, c, l } of items) {
-    const pool = (db.myList[tx] = db.myList[tx] || []);
+    if (place && matchSpecies(builtIn(tx), c, l)) { skipped++; continue; }   // the location's own list already has it
+    const pool = store[tx] || [];
     const hit = pool.find(x => sameText(x.n, l || c));
     if (hit) { skipped++; if (c && !hit.c && l) hit.c = c; continue; }
     if (l && c) {
       // Already known by its common name only: add the Latin name, unless the file gives several for that common name.
       const known = before[tx].find(x => sameText(x.n, c));
       const latins = new Set(items.filter(x => x.tx === tx && x.l && sameText(x.c, c)).map(x => x.l.toLowerCase()));
-      if (known && latins.size === 1) { renameOwn('custom', tx, known, l, known.c || c); updated++; continue; }
+      if (known && latins.size === 1) { renameOwn(place ? 'quick' : 'custom', tx, known, l, known.c || c); updated++; continue; }
     } else if (c && matchSpecies(before[tx], c, '')) { skipped++; continue; }
     pool.push(c ? { n: l || c, c } : { n: l });
+    store[tx] = pool;
     added++;
   }
   save();
   return { added, updated, skipped };
 }
 
-function buildListCsv() {
-  const rows = [LIST_HEADER.split(',')];
-  for (const tx of customGroups()) for (const it of (db.myList[tx] || [])) rows.push([tx, it.c || '', noLatin(it) ? '' : it.n]);
-  return '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+function buildListCsv(target = 'custom') {
+  const store = storeOf(target), rows = [LIST_HEADER.split(',')];
+  for (const tx of groupsOf(store)) for (const it of store[tx]) rows.push([tx, it.c || '', noLatin(it) ? '' : it.n]);
+  return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportMyList() {
   if (!customGroups().length) return notify('My list is empty. Nothing to export.');
-  saveFile(new Blob([buildListCsv()], { type: 'text/csv' }), stampName('isawit_mylist'));
+  saveFile(new Blob([buildListCsv('custom')], { type: 'text/csv' }), stampName('isawit_mylist'));
+}
+// The species the user added to the active location (never the location's own list).
+function exportPlaceList() {
+  if (!groupsOf(added()).length) return notify(`You have not added any species to ${placeName()}. Nothing to export.`);
+  saveFile(new Blob([buildListCsv('place')], { type: 'text/csv' }), stampName('isawit_' + slugify(placeName())));
 }
 
-function openImportDialog(onDone) {
+function openImportDialog(onDone, target = 'custom') {
   const g = allowedGroups();
   if (!g.length) return notify('This version has no species groups.');
   const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: [LIST_HEADER.split(','), ...allowedGroups().map(x => [x, ...exampleOf(x)])].map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
@@ -480,13 +503,14 @@ function openImportDialog(onDone) {
   const doImport = () => {
     const r = parseListText(ta.value);
     if (r.error) return say(r.error, true);
-    const { added, updated, skipped } = importListItems(r.items);
+    const { added, updated, skipped } = importListItems(r.items, target);
     close(); notify(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
     onDone && onDone();
   };
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
-      h('h2', {}, 'Import my list'),
+      h('h2', {}, target === 'place' ? `Import to ${placeName()}` : 'Import my list'),
+      target === 'place' ? h('p', { class: 'note' }, 'Adds species to this location only. Species already in its built-in list are skipped.') : null,
       h('label', {}, 'From a file', file),
       h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
       h('label', {}, 'Or type or paste in the field below', ta),
@@ -856,8 +880,8 @@ const GUIDE = [
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Open it once online. After that it works offline.'] }] },
   { title: 'Species lists', blocks: [
-    { ul: ['A **place list** is the species list of one place, with a **Quick** and a **Full** version. Tap **Download a place list** (or **Change place**) on the start screen. It is saved on your phone and works offline.',
-      '**My list** is yours and works anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup. It does not change when you change place.'] },
+    { ul: ['A **location** is the species list of one place, with a **Quick** and a **Full** version. Tap **Download a location** (or **Change location**) on the start screen. It is saved on your phone and works offline. Its **Import** and **Export** buttons cover only the species you added to it.',
+      '**My list** is yours and works anywhere: import a file or pasted text, or build your own. Start from **Download template**. **Export** makes a backup. It does not change when you change location.'] },
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
@@ -957,10 +981,10 @@ function openGuide() {
   box.focus();
 }
 
-// ---------- place card: download, use, update and remove place lists ----------
+// ---------- place card: download, use, update and remove locations ----------
 function openPlaces(onClose) {
   if (document.querySelector('.placesbox')) return;
-  let index = null, status = 'Looking for place lists…', busy = '';
+  let index = null, status = 'Looking for locations…', busy = '';
   const body = h('div', { class: 'placelist' });
   const close = () => { ov.remove(); onClose && onClose(); };
   const fail = text => notify(text);
@@ -983,12 +1007,13 @@ function openPlaces(onClose) {
     const newer = !!(mine && index && p.version > mine.version && p.file);
     const act = (label, fn, cls) => h('button', { class: cls || 'link', disabled: !!busy, onclick: fn }, here ? 'Please wait…' : label);
     const buttons = !mine
-      ? [act('Download', () => run(p.id, async () => { await downloadPack(p); }, 'Could not download this list. Check your connection and try again.'), 'link dl')]
-      : [on ? h('span', { class: 'inuse' }, '✓ In use') : act('Use', () => run(p.id, () => usePack(p.id), 'This list could not be opened. Download it again.')),
-        newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this list. Check your connection and try again.')) : null,
+      ? [act('Download', () => run(p.id, async () => { await downloadPack(p); }, 'Could not download this location. Check your connection and try again.'), 'link dl')]
+      : [on ? h('span', { class: 'inuse' }, '✓ In use') : act('Use', () => run(p.id, () => usePack(p.id), 'This location could not be opened. Download it again.')),
+        newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this location. Check your connection and try again.')) : null,
         act('Remove', async () => {
-          if (!await ask(`Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.`, 'Remove', true)) return;
-          run(p.id, () => removePack(p.id), 'Could not remove this list.');
+          const mine = Object.values(db.added[p.id] || {}).reduce((n, l) => n + l.length, 0);
+          if (!await ask(`Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.${mine ? ` The ${mine} species you added to it are kept and come back with it.` : ''}`, 'Remove', true)) return;
+          run(p.id, () => removePack(p.id), 'Could not remove this location.');
         }, 'link del')];
     return h('div', { class: 'row place' },
       h('div', {}, h('b', {}, p.name),
@@ -1000,17 +1025,17 @@ function openPlaces(onClose) {
     body.replaceChildren(...[
       status ? h('p', { class: 'note' }, status) : null,
       ...groups.flatMap(g => [h('h3', {}, g.c), ...g.list.map(rowFor)]),
-      !groups.length && !status ? h('p', { class: 'note' }, 'No place lists to show.') : null].filter(Boolean));
+      !groups.length && !status ? h('p', { class: 'note' }, 'No locations to show.') : null].filter(Boolean));
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov && !busy) close(); } },
-    h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Place lists' },
-      h('div', { class: 'dlghead' }, h('h2', {}, 'Place lists'), h('button', { class: 'link', onclick: () => !busy && close() }, 'Close')),
-      h('p', { class: 'note' }, 'A place list gives you the Quick and Full lists for one place. It is saved on this phone and works offline. My list is separate and never changes.'),
+    h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Locations' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Locations'), h('button', { class: 'link', onclick: () => !busy && close() }, 'Close')),
+      h('p', { class: 'note' }, 'A location gives you the Quick and Full lists for one place. It is saved on this phone and works offline. The species you add are kept for each location. My list is separate and never changes.'),
       body));
   document.body.append(ov);
   draw();
   fetchPackIndex().then(list => { index = list; status = ''; draw(); },
-    () => { status = 'Cannot reach the list of places. Showing what is on this phone.'; draw(); });
+    () => { status = 'Cannot reach the list of locations. Showing what is on this phone.'; draw(); });
 }
 
 // ---------- views ----------
@@ -1059,13 +1084,18 @@ function renderHome() {
   const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: listType === 'full', disabled: !hasPlace });
   const listRadioCustom = h('input', { type: 'radio', name: 'listtype', value: 'custom', checked: listType === 'custom' });
   const placeBtn = legacyLists() ? null
-    : h('button', { class: 'placebtn', onclick: () => openPlaces(() => { keep(); render(); }) }, hasPlace ? 'Change place' : 'Download a place list');
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(() => { keep(); render(); }) }, hasPlace ? 'Change location' : 'Download a location');
+  // Import and export cover only the species the user added to this location; its own list comes with the download.
+  const impBtn = !hasPlace ? null : h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }, 'place') }, 'Import');
+  const expBtn = !hasPlace ? null : h('button', { class: 'link', onclick: exportPlaceList }, 'Export');
+  const placeNote = !hasPlace ? null : h('small', {}, 'Import and export cover only the species you added to this location.');
   const placeBox = h('div', { class: 'listbox' },
-    h('div', { class: 'listhead' }, h('b', {}, 'Place list'), h('span', { class: 'placename' }, hasPlace ? (legacyLists() ? 'Built-in list' : packInfo().name) : 'None on this phone')),
+    h('div', { class: 'listhead' }, h('b', {}, 'Location'), h('span', { class: 'placename' }, hasPlace ? (legacyLists() ? 'Built-in list' : packInfo().name) : 'None on this phone')),
     hasPlace ? h('div', { class: 'tools' },
       h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')) : h('p', { class: 'note' }, 'Download the species list for your place. It works offline afterwards.'),
-    placeBtn);
+      h('label', { class: 'chk' }, listRadioFull, 'Full checklist')) : h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
+    h('div', { class: 'locrow' }, placeBtn, impBtn, expBtn),
+    placeNote);
   const customRow = h('p', {},
     h('button', { class: 'link', onclick: () => openImportDialog(() => { keep(); render(); }) }, 'Import my list'), ' ',
     h('button', { class: 'link', onclick: exportMyList }, 'Export my list'));
@@ -1076,6 +1106,7 @@ function renderHome() {
   const listPicker = h('div', {}, placeBox, myBox);
   const syncLists = () => {
     customRow.style.display = listRadioCustom.checked ? '' : 'none';
+    for (const el of [impBtn, expBtn, placeNote]) if (el) el.style.display = listRadioCustom.checked ? 'none' : '';
     placeBox.classList.toggle('on', !listRadioCustom.checked);
     myBox.classList.toggle('on', listRadioCustom.checked);
   };
@@ -1116,7 +1147,7 @@ function renderHome() {
     if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
     if (!spotSel.value) return notify('Select a spot.');
     const chosenListType = listRadioCustom.checked ? 'custom' : (listRadioFull.checked ? 'full' : 'quick');
-    if (chosenListType !== 'custom' && !hasPlace) return notify('Download a place list first, or choose My list.');
+    if (chosenListType !== 'custom' && !hasPlace) return notify('Download a location first, or choose My list.');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
@@ -1281,13 +1312,13 @@ function renderSession(s) {
 
   // Hidden species are stored per list type: db.hidden[listType][taxon] = [latin names].
   const isCustom = s.listType === 'custom';
-  const hiddenOf = tx => ((db.hidden[s.listType] || {})[tx] || []);
+  const hiddenOf = tx => ((db.hidden[hkey(s.listType)] || {})[tx] || []);
   const isHidden = (tx, name) => hiddenOf(tx).some(x => x.toLowerCase() === name.toLowerCase());
   // Count only species that still exist in this list (ignores stale entries left by a deleted species).
-  const hiddenTotal = () => Object.entries(db.hidden[s.listType] || {}).reduce((n, [tx, names]) =>
+  const hiddenTotal = () => Object.entries(db.hidden[hkey(s.listType)] || {}).reduce((n, [tx, names]) =>
     n + names.filter(nm => (data[tx] || []).some(x => x.n.toLowerCase() === nm.toLowerCase())).length, 0);
   const setHidden = (tx, name, hide) => {
-    const store = (db.hidden[s.listType] = db.hidden[s.listType] || {});
+    const store = (db.hidden[hkey(s.listType)] = db.hidden[hkey(s.listType)] || {});
     const rest = (store[tx] || []).filter(x => x.toLowerCase() !== name.toLowerCase());
     store[tx] = hide ? [...rest, name] : rest;
     if (!store[tx].length) delete store[tx];
@@ -1300,7 +1331,7 @@ function renderSession(s) {
   const isOwn = (tx, name) => {
     const lower = name.toLowerCase();
     if (isCustom) return (db.myList[tx] || []).some(x => x.n.toLowerCase() === lower);
-    return (db.custom[tx] || []).some(x => x.n.toLowerCase() === lower)
+    return (added()[tx] || []).some(x => x.n.toLowerCase() === lower)
       && !['quick', 'full'].some(t => baseListFor(tx, t).map(norm).some(x => x.n.toLowerCase() === lower));
   };
   const anyOwn = tx => (data[tx] || []).some(it => isOwn(tx, it.n));
@@ -1315,14 +1346,14 @@ function renderSession(s) {
     if (!n) return;
     const names = view.picked.map(p => labelOf(data[p.tx].find(x => x.n === p.n), mode));
     const what = n <= 5 ? names.join(', ') : `${names.slice(0, 4).join(', ')} and ${n - 4} more`;
-    if (!await ask(`Delete ${n} species from ${isCustom ? 'My list' : 'your added species (Quick and Full lists)'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
+    if (!await ask(`Delete ${n} species from ${isCustom ? 'My list' : 'the species you added to this location'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
     for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
   const deleteAllOwn = async () => {
     const all = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
     if (!all.length) return;
-    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'My list' : 'your added species (Quick and Full lists)'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
+    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'My list' : 'the species you added to this location'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1330,14 +1361,14 @@ function renderSession(s) {
     title: 'Rename species', button: 'Save', tx, common: it.c || '', latin: noLatin(it) ? '' : it.n,
     note: 'Also updates this session. Past sessions keep the old name.',
     onSave: (_, c, l) => {
-      const n = l || c, all = isCustom ? db.myList[tx] : [...builtIn(tx), ...db.custom[tx]];
+      const n = l || c, all = isCustom ? db.myList[tx] : [...builtIn(tx), ...(added()[tx] || [])];
       if (all.some(x => x !== it && sameText(x.n, n))) return `"${n}" is already in this list.`;
       renameOwn(s.listType, tx, it, n, c);
       save(); render();
     } });
   const restoreAll = async () => {
     if (!hiddenTotal() || !await ask(`Restore all ${hiddenTotal()} hidden species?`, 'Restore all')) return;
-    delete db.hidden[s.listType]; save(); drawList(); updateEditUi();
+    delete db.hidden[hkey(s.listType)]; save(); drawList(); updateEditUi();
   };
 
   // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
@@ -1420,9 +1451,9 @@ function renderSession(s) {
     for (const it of items) updateCard(it.n);
   };
 
-  // Custom uses only db.myList. Quick/Full use the built-in lists plus db.custom. The two are never mixed.
+  // Custom uses only db.myList. Quick/Full use the built-in lists plus the species added to this location. The two are never mixed.
   const saveSpecies = (tx, c, l) => {
-    const store = isCustom ? db.myList : db.custom;
+    const store = isCustom ? db.myList : added();
     const own = (store[tx] = store[tx] || []);
     let it = matchSpecies(isCustom ? own : [...builtIn(tx), ...own], c, l);
     if (!it && l && c) {

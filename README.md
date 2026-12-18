@@ -45,9 +45,9 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 
 ### Choosing a species list
 There are two separate lists on the start screen.
-- **Place list:** the species list of one place, with a **Quick list** and a **Full checklist**. A new phone has none: tap **Download a place list**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a place is on the phone, the same button reads **Change place**. The card it opens lists the available places by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a place list never touches your sessions. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
-- **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change place. Species you add to My list do not appear in the place list, and the reverse.
-- The place list needs internet once (to download); counting needs none. Offline phones that already have a place list keep working.
+- **Location:** the species list of one place, with a **Quick list** and a **Full checklist**. A new phone has none: tap **Download a location**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a location is on the phone, the same button reads **Change location**. The card it opens lists the available locations by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a location never touches your sessions, and the species you added to it are kept and come back if you download it again. Next to **Change location** are **Import** and **Export**: they cover only the species *you added* to that location (the built-in list always comes from the download, so it is never exported). Each location has its own additions and its own hidden species; export gives a file named after the location. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
+- **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change location. Species you add to My list do not appear in a location, and the reverse.
+- A location needs internet once (to download); counting needs none. Offline phones that already have a location keep working.
 
 ### Recording sightings
 - Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
@@ -85,7 +85,7 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 - In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
-- In Quick and Full, added species are kept for future Quick and Full sessions. In My list, they are kept in your list.
+- In Quick and Full, added species are kept for that location's future Quick and Full sessions. In My list, they are kept in your list.
 
 ### Importing and exporting My list
 Select **My list** on the start screen, then tap **Import my list**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
@@ -119,7 +119,7 @@ Good to know:
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
 - **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your My list, spots, hidden species and settings stay.
 
-**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded place lists and your hidden species.
+**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded locations, the species you added to them and your hidden species.
 
 ### CSV columns
 | Column | Meaning |
