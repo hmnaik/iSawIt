@@ -886,7 +886,7 @@ const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
     { ol: ['Enter your **name**.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
-      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count. Tap **End** when you are done.'] },
+      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count; press and hold **−** to remove several (you type how many). Tap **End** when you are done.'] },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1343,6 +1343,35 @@ function renderSession(s) {
     save(); updateCard(name); updateStats(); refreshBar();
   };
 
+  // Long press on − : remove several of the newest sightings of one species, in one confirmation.
+  const removeSightings = async (it, want) => {
+    if (saving) await noteSaved();
+    const name = it.n;
+    const idx = [];   // indexes, newest first
+    for (let i = s.events.length - 1; i >= 0 && idx.length < want; i--) if (isSighting(s.events[i], name)) idx.push(i);
+    if (!idx.length) return;
+    const k = idx.length, withNote = idx.filter(i => s.events[i].note).length;
+    const clamp = want > k ? `Only ${k} ${k === 1 ? 'is' : 'are'} counted, so ${k} will be removed.\n\n` : '';
+    const audio = withNote ? `\n${withNote} ${withNote === 1 ? 'has' : 'have'} a voice note. The audio is deleted too.` : '';
+    if (!await ask(`${clamp}Remove ${k} ${k === 1 ? 'sighting' : 'sightings'} of ${labelOf(it, mode)}?${audio}`, 'Remove', true)) return;
+    for (const i of idx) {
+      const e = s.events[i];
+      if (e.note) deleteClips([obsId(s, e)]);
+      if (noteEv === e) noteEv = null;
+    }
+    for (const i of idx) s.events.splice(i, 1);   // newest first, so the other indexes stay valid
+    save(); updateCard(name); updateStats(); refreshBar();
+  };
+  const removeAsk = async it => {
+    const have = countOf(it.n);
+    if (!have) { notify('Nothing to remove here.'); return; }
+    const v = (await askText(`Remove how many? ${have} counted. The newest are removed first.`, 'Remove')).trim();
+    if (!v) return;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1) { notify('Enter a whole number, 1 or more.'); return; }
+    await removeSightings(it, n);
+  };
+
   // Group size: the typed number is the whole group, and the tap just made counts as its first member.
   const addGroup = async e => {
     const v = (await askText('How many in this group? The one you just counted is included.', 'Set')).trim();
@@ -1472,7 +1501,13 @@ function renderSession(s) {
             nameEl('span', it, mode), h('b', {}, locked ? 'Counted' : text)));
       }
       const count = h('b', {});
-      const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode), onclick: () => record(it, view.taxon, -1) }, '−');
+      // Tap undoes one; press and hold (about 0.6 s) asks how many to remove.
+      let held = false, timer = 0;
+      const cancelHold = () => clearTimeout(timer);
+      const minus = h('button', { class: 'minus', 'aria-label': 'Undo one ' + labelOf(it, mode),
+        onpointerdown: () => { held = false; cancelHold(); timer = setTimeout(() => { held = true; removeAsk(it); }, 600); },
+        onpointerup: cancelHold, onpointerleave: cancelHold, onpointercancel: cancelHold,
+        onclick: () => { if (held) { held = false; return; } record(it, view.taxon, -1); } }, '−');
       const card = h('div', { class: 'sp' },
         h('button', { class: 'tap', onclick: () => record(it, view.taxon, +1) }, nameEl('span', it, mode), count),
         minus);
