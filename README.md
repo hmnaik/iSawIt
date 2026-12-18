@@ -121,7 +121,7 @@ Good to know:
 - **Export all** (below the sessions) has the same three choices and always saves one ZIP, without **Share**: a CSV per session, a map file per session, or a folder per session with everything. It does not combine sessions into one table.
 - One session's CSV, map file and ZIP (and the files inside it) share one name: `isawit_<observer>_<start date>T<start time>`.
 - **Notes** appears if the session has voice notes. Play or delete them there.
-- **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.
+- **✕** in the top right corner of a session deletes it and its voice notes from the app. Files you already exported stay on your device.
 - **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your My list, spots, hidden species and settings stay.
 
 **Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded locations, the species you added to them and your hidden species.
