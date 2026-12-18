@@ -397,7 +397,7 @@ const sortGroups = names => {
 const storeOf = target => target === 'place' ? added() : db.myList;
 const groupsOf = store => sortGroups(Object.keys(store).filter(k => (store[k] || []).length));
 const customGroups = () => groupsOf(db.myList);
-const placeName = () => packInfo() ? packInfo().name : 'STRI-Panama';
+const placeName = () => packInfo() ? packInfo().name : 'STRI Panama (BCI)';
 const LIST_HEADER = 'taxon,common name,latin name';
 // One example per group for the template and the paste box. A group without one here gets its first built-in species.
 const EXAMPLES = {
@@ -1187,7 +1187,7 @@ function renderHome() {
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
       lat: null, lng: null, start: new Date().toISOString(), end: null, events: [] };
     // Which location list the session used (id and name at the start, so it stays right if the location is removed later).
-    if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'STRI-Panama' : (packInfo() || {}).name || '' };
+    if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'STRI Panama (BCI)' : (packInfo() || {}).name || '' };
     db.sessions.push(s);
     db.helpSeen = true;
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;

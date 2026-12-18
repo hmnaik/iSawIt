@@ -54,7 +54,7 @@ print({k: len(v) for k, v in data.items()})
 # packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
 # Each pack: files = {group: CSV pattern}; quick_limit = {group: N} makes Quick the first N species (otherwise Quick = Full).
 PACKS = [
-    {"id": "bci", "name": "STRI-Panama", "country": "Panama", "version": 1, "files": FILES, "quick_limit": QUICK_LIMIT},
+    {"id": "bci", "name": "STRI Panama (BCI)", "country": "Panama", "version": 1, "files": FILES, "quick_limit": QUICK_LIMIT},
     # Test list: bird species recorded in a box around Kaziranga NP (GBIF occurrence records, English names from GBIF). Replace with a checked list.
     {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds (test list)", "country": "India", "version": 2,
      "files": {"Birds": "kaziranga_birds_test.csv"}, "quick_limit": {}},
