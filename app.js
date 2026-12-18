@@ -992,13 +992,13 @@ function markText(str) {   // **bold** and _italic_ to elements
 // The address is put together here so that simple spam crawlers do not find it in the source.
 function tellNodes() {
   const mailTo = ['hello', 'isawit.app'].join('@');
-  const choices = ['I am using iSawIt.', 'I want to contribute data.', 'I want to be a beta tester.'];
+  const choices = ['I am using iSawIt regularly.', 'I can share data for science.', 'I want a custom version.'];
   const boxes = choices.map(value => h('input', { type: 'checkbox', value, onchange: () => { send.disabled = !boxes.some(x => x.checked); } }));
   const send = h('button', { class: 'primary', disabled: true, onclick: () => {
     const body = ['Hello,', ...boxes.filter(x => x.checked).map(x => '- ' + x.value), '', 'Anything to add:', ''].join('\r\n');
     location.href = `mailto:${mailTo}?subject=iSawIt&body=${encodeURIComponent(body)}`;
   } }, 'Send email');
-  return [...boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(/\.$/, '').replace(' iSawIt', ' it'))),
+  return [...boxes.map(box => h('label', { class: 'chk' }, box, box.value.replace(' iSawIt', ' it'))),
     h('p', {}, 'This opens your mail app with a message ready. Nothing is sent until you press Send there.'), send];
 }
 
