@@ -898,7 +898,7 @@ const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
     { ol: ['Enter your **name**.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
-      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count; press and hold **−** to remove several (you type how many). Tap **End** when you are done.'] },
+      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count; press and hold **−** to remove several. Tap **End** when you are done.'] },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
