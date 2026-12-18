@@ -876,7 +876,7 @@ async function downloadSession(s) {
   if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
 }
 
-// ---------- how to use: four cards ----------
+// ---------- how to use: three cards ----------
 // **bold** and _italic_ marks; the same text is shown in the cards and saved by "Download all steps".
 const GUIDE = [
   { title: 'Get started', blocks: [
@@ -892,17 +892,17 @@ const GUIDE = [
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
-  { title: 'In the field', blocks: [
+  { title: 'Logging and storing', blocks: [
+    { h: 'Logging' },
     { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save. **▶** plays it, **✕** removes the note, not the sighting.',
       '**GPS:** every tap saves a fresh position, with its accuracy shown at the top.',
-      'Lock the phone during long breaks to save battery.'] }] },
-  { title: 'Save and share', blocks: [
-    { ul: ['Finished sessions are on the start screen.',
-      '**CSV** shares one session. **Map file** shares its positions for a map app.',
-      'The **download arrow** saves the CSV and map file, plus voice notes in a ZIP.',
-      '**Export all sessions** makes one CSV.',
+      '**Tip:** Locking phone saves battery.'] },
+    { h: 'Saving and Sharing' },
+    { ul: ['Download data from finished sessions on the start screen.',
+      'Save the data (**CSV**), the map (**Map file**, KML) or everything (**download arrow**: ZIP with audio). Open the map file in a free app such as **Organic Maps**.',
+      '**Export all sessions** combines only the CSV of all sessions.',
       '**Download regularly.** Clearing browser data erases everything.',
-      'iSawIt Studio, to explore data on a computer, is planned.'] }] }];
+      'Data analytics: **iSawIt Studio** coming soon.'] }] }];
 
 function markText(str) {   // **bold** and _italic_ to elements
   return str.split(/(\*\*.+?\*\*|_.+?_)/).map(t =>

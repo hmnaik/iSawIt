@@ -21,7 +21,7 @@ Contact: hello@isawit.app
 
 ## For users
 
-The app has a **How to use iSawIt** button on the start screen: four cards (Get started, Species lists, In the field, Save and share), with a **Download PDF** button for a one-page version. **Using iSawIt? Tell us** is a separate card below it.
+The app has a **Help** button at the top right of the start screen: three cards (Get started, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Using iSawIt? Tell us** is a separate card below it.
 
 ### Getting started
 1. Open https://isawit.app/ in your phone's browser.
