@@ -886,7 +886,7 @@ const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
     { ol: ['Enter your **name**.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
-      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×** in the bar and type how many. **−** undoes a count. Tap **End** when you are done.'] },
+      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count. Tap **End** when you are done.'] },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1439,7 +1439,7 @@ function renderSession(s) {
       on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
       h('div', {}, nameEl('b', eventSpecies(e), mode),
         h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
-      !on && groupedEv !== e ? btn('mult', 'Set group size', () => addGroup(e), '×') : null,
+      !on && groupedEv !== e ? btn('mult', 'Set group size', () => addGroup(e), '×N') : null,
       on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
         : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
           : canRecord() ? btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic')) : null].filter(Boolean));
