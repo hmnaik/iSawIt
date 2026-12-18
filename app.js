@@ -4,7 +4,7 @@
 const KEY = 'bm.v1';
 const root = document.getElementById('app');
 
-let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {}, extraGroups: [] };
+let cfg = { title: 'iSawIt', spots: [], taxa: {}, taxaFull: {}, allGroups: [] };
 let db = loadDb();
 let view = { taxon: null, q: '', seenOnly: false, edit: '', picked: [], sessOpen: false };   // edit: '', 'hide', 'delete' or 'rename'; picked: [{tx, n}] to delete
 let timerId = null;
@@ -365,9 +365,9 @@ function kmlText(s) {
 // ---------- custom list import / export ----------
 // Group (tab) names come from config.json, so a region can add or drop groups without code changes.
 // groupNames: groups that have built-in species data (tabs in Quick/Full).
-// allowedGroups: those plus cfg.extraGroups = every name the Custom list import accepts.
+// allowedGroups: every name a user can add species to = cfg.allGroups (never depends on the location), plus any other group of the location.
 const groupNames = () => [...new Set([...Object.keys(cfg.taxa || {}), ...Object.keys(cfg.taxaFull || {})])];
-const allowedGroups = () => [...new Set([...groupNames(), ...(cfg.extraGroups || [])])];
+const allowedGroups = () => [...new Set([...(cfg.allGroups || []), ...groupNames()])];
 const joinOr = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a.join('');
 // Orders group names like allowedGroups(); anything unknown goes last.
 const sortGroups = names => {
