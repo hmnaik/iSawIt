@@ -1128,12 +1128,12 @@ function renderHome() {
     h('b', {}, legacyLists() ? 'Built-in list' : packInfo().name),
     h('div', { class: 'placerow' },
       h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
-      h('label', { class: 'chk' }, listRadioFull, 'Full list'),
-      placeBtn),
+      h('label', { class: 'chk' }, listRadioFull, 'Full list')),
     // Import and export cover only the species the user added to this location; its own list comes with the download.
     h('div', { class: 'locrow' },
       h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
-      h('button', { class: 'link', onclick: exportPlaceList }, 'Export')),
+      h('button', { class: 'link', onclick: exportPlaceList }, 'Export'),
+      placeBtn),
     h('small', {}, 'Import and export cover only the species you added to this location.')
   ] : [
     h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
