@@ -4,12 +4,15 @@
 <style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
-body{margin:0;width:210mm;height:297mm;font:10.5pt/1.45 "Segoe UI",Helvetica,Arial,sans-serif;color:#1b2220;display:flex;flex-direction:column}
-header{background:#1f6f4a;color:#fff;padding:14mm 16mm 10mm;display:flex;align-items:center;gap:6mm}
+body{margin:0;width:210mm;height:297mm;font:10pt/1.4 "Segoe UI",Helvetica,Arial,sans-serif;color:#1b2220;display:flex;flex-direction:column}
+header{background:#1f6f4a;color:#fff;padding:10mm 16mm 7mm;display:flex;align-items:center;gap:6mm}
 header img{width:20mm;height:20mm;border-radius:4.5mm}
 h1{margin:0;font-size:26pt;letter-spacing:.2px}
 header p{margin:1mm 0 0;font-size:11pt;opacity:.85}
-main{flex:1;padding:10mm 16mm 0;display:grid;grid-template-columns:1fr 1fr;gap:7mm 9mm;align-content:start}
+main{flex:1;padding:7mm 16mm 0;display:grid;grid-template-columns:1fr 1fr;gap:5mm 9mm;align-content:start}
+section.wide{grid-column:1/3}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:9mm}
+.note{margin:3mm 0 0;font-size:9.5pt;color:#66726d}
 section{border-top:2.5px solid #1f6f4a;padding-top:3mm}
 h2{margin:0 0 2mm;font-size:13pt;color:#1f6f4a}
 h2 span{display:inline-block;width:6.5mm;height:6.5mm;line-height:6.5mm;text-align:center;border-radius:50%;background:#1f6f4a;color:#fff;font-size:10pt;margin-right:2mm}
@@ -22,32 +25,39 @@ footer{margin:0 16mm 12mm;padding-top:4mm;border-top:1px solid #d5dbd8;display:f
 <header><img src="icon.svg" alt=""><div><h1>iSawIt</h1><p>How to use: record wildlife sightings, offline, in the field</p></div></header>
 <main>
 <section><h2><span>1</span>Get started</h2>
-<ol><li>Enter your <b>name</b>.</li><li>Pick a <b>spot</b>, or add one.</li><li>Pick a <b>species list</b>.</li>
-<li>Tap <b>Start session</b>, wait for a position (for example <b>GPS ±6 m</b>), then tap a species for every animal you see. <b>−</b> undoes a tap.</li>
-<li>Tap <b>End</b>, then <b>save your data</b>.</li></ol>
+<ol><li>Enter your <b>name</b>.</li><li>Pick a <b>spot</b>, or add one with <b>+ Add spot</b>. A spot is a place name you reuse, such as a trail.</li><li>Pick a <b>species list</b>.</li>
+<li>Tap <b>Start session</b> and wait for a position (for example <b>GPS ±6 m</b>). Indoors this can take a minute. Then tap a species for every animal you see. A wrong tap: press <b>−</b>.</li>
+<li>Tap <b>End</b>, then <b>save your data</b>. A session cannot be reopened.</li></ol>
 <div class="sub">Install the app</div>
-<ul><li>Android: <b>Install app</b>. iPhone: Share, then <b>Add to Home Screen</b>.</li><li>Open it once online. After that it works offline.</li></ul></section>
+<ul><li>Android: tap <b>Install app</b>. iPhone: use Safari, tap Share (the square with an arrow), then <b>Add to Home Screen</b>.</li><li>Open it once online. After that it works offline.</li></ul></section>
 
 <section><h2><span>2</span>Species lists</h2>
-<ul><li>A <b>location</b> is the species list of one place, with a <b>Quick</b> and a <b>Full</b> version. Tap <b>Download a location</b> (or <b>Change location</b>) on the start screen. It is saved on your phone and works offline. Its <b>Import</b> and <b>Export</b> buttons cover only the species you added to it.</li>
-<li><b>My list</b> is yours and works anywhere: import a file or pasted text, or build your own. Start from <b>Download template</b>. <b>Export</b> makes a backup. It does not change when you change location.</li></ul>
+<ul><li>A <b>location</b> is the species list of one place, with a <b>Quick</b> list (the common species) and a <b>Full</b> list (everything recorded there). Tap <b>Download a location</b> (or <b>Change location</b>). It is saved on your phone and works offline. Its <b>Import</b> and <b>Export</b> buttons cover only the species you added to it.</li>
+<li><b>My list</b> is yours and works anywhere: import a file or pasted text, or build your own. <b>Download template</b> gives a CSV with the columns <i>taxon, common name, latin name</i>. <b>Export</b> makes a backup.</li></ul>
 <div class="sub">Add and change</div>
-<ul><li><b>+ Add species</b> during a session.</li><li><b>Search</b>, <b>Seen</b> and tabs help you find species.</li>
-<li><b>Hide</b>, <b>Delete</b>, <b>Rename</b>: buttons below the list. Delete and Rename only for species you added.</li></ul></section>
+<ul><li><b>+ Add species</b> during a session. <b>Search</b>, <b>Seen</b> and tabs help you find species.</li>
+<li><b>Hide</b>, <b>Delete</b>, <b>Rename</b>: buttons below the list. Delete and Rename only for species you added. Hide works while a species has no taps. <b>Restore all</b> brings hidden species back.</li></ul></section>
 
-<section><h2><span>3</span>In the field</h2>
+<section class="wide"><h2><span>3</span>Logging and storing</h2>
+<div class="cols">
+<div><div class="sub">Logging</div>
 <ul><li><b>Voice note:</b> after a tap, press the microphone, speak, press <b>■</b> to save. <b>▶</b> plays it, <b>✕</b> removes the note, not the sighting.</li>
-<li><b>GPS:</b> every tap saves a fresh position, with its accuracy shown at the top.</li>
-<li>Lock the phone during long breaks to save battery.</li>
-<li>The app never tracks you. It reads GPS only during a session.</li></ul></section>
+<li><b>GPS:</b> every tap saves a fresh position, with its accuracy shown at the top. The app never tracks you. It reads GPS only during a session.</li>
+<li><b>Tip: Locking phone saves battery.</b></li></ul>
+<div class="sub">Tips</div>
+<ul><li><b>Name individuals.</b> Use <b>+ Add species</b> to add &ldquo;Monkey 1&rdquo;, &ldquo;Monkey 2&rdquo; and so on. Each gets its own button and count.</li>
+<li><b>Several lists in My list.</b> It holds one list at a time. To switch: 1) <b>Export</b> the current list. 2) In a session, tap <b>Delete</b>, then <b>Delete all</b> (cannot be undone). 3) <b>Import</b> the file of the other list.</li>
+<li><b>Something wrong?</b> No position: step outside and wait. Old app version: close and reopen it twice. Questions: hello@isawit.app.</li>
+<li>Data analytics: <b>iSawIt Studio</b> coming soon.</li></ul></div>
+<div><div class="sub">Saving and Sharing</div>
+<ul><li>Download data from finished sessions on the start screen.</li>
+<li><b>CSV</b> is the data: one row per tap with species, time, position and accuracy. Open it in Excel, Google Sheets or LibreOffice (free).</li>
+<li><b>Map file</b> (KML) has one pin per tap and a line joining them. Open it in a free app such as <b>Organic Maps</b> (works offline), Google Earth or QGIS.</li>
+<li>The <b>download arrow</b> saves everything: CSV, map file and a ZIP with the audio. Look in your Downloads folder, or use the Share menu.</li>
+<li><b>Export all sessions</b> combines only the CSV of all sessions.</li>
+<li><b>Download regularly.</b> Clearing browser data erases everything.</li></ul></div>
+</div></section>
 
-<section><h2><span>4</span>Save and share</h2>
-<ul><li>Finished sessions are on the start screen.</li>
-<li><b>CSV</b> shares one session. <b>Map file</b> shares its positions for a map app.</li>
-<li>The <b>download arrow</b> saves the CSV and map file, plus voice notes in a ZIP.</li>
-<li><b>Export all sessions</b> makes one CSV.</li>
-<li><b>Download regularly.</b> Clearing browser data erases everything.</li>
-<li>iSawIt Studio, to explore data on a computer, is planned.</li></ul></section>
 </main>
 <footer><span>iSawIt · by Dr. Hemal Naik</span><span>isawit.app · hello@isawit.app</span></footer>
 </body></html>
