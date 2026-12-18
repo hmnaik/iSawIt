@@ -1390,10 +1390,16 @@ function renderSession(s) {
 
   // Group size: the typed number is the whole group, and the tap just made counts as its first member.
   const addGroup = async e => {
-    const v = (await askText('How many in this group? The one you just counted is included.', 'Set')).trim();
+    const v = (await askText('How many in this group?', 'Set', {
+      note: 'The one you just counted is included.',
+      check: t => {
+        const txt = t.trim(), n = Number(txt);
+        if (/^\d+$/.test(txt) && n >= 1 && n <= 999) return null;
+        if (/^\d+$/.test(txt) && n > 999) return { shown: txt, fix: '999' };
+        return { shown: txt || 'Blank', fix: '' };
+      } })).trim();
     if (!v) return;
     const n = Number(v);
-    if (!Number.isInteger(n) || n < 1 || n > 999) { notify('Enter a whole number from 1 to 999.'); return; }
     const it = { n: e.sp, c: e.c };
     for (let i = 1; i < n; i++) s.events.push(newEvent(s, it, e.tx));
     groupedEv = e;
