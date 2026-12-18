@@ -518,7 +518,7 @@ function openImportDialog(onDone, target = 'custom') {
       h('label', {}, 'From a file', file),
       h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
       h('label', {}, 'Or type or paste in the field below', ta),
-      h('p', { class: 'note' }, 'One entry per line', h('br'), 'At least one name required (common or latin)', h('br'), 'Latin name only: use two commas, as in ', h('b', {}, `${g[0]},, ${exampleOf(g[0])[1]}`), h('br'), 'Accepted taxon: ' + g.join(', ')),
+      h('p', { class: 'note' }, 'Latin name only: use two commas, as in ', h('b', {}, `${g[0]},, ${exampleOf(g[0])[1]}`)),
       msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
@@ -1392,7 +1392,7 @@ function renderSession(s) {
   const taxa = Object.keys(data);
   if (!view.taxon || !taxa.includes(view.taxon)) view.taxon = taxa[0];
 
-  const isSighting = (e, name) => e.sp === name && (e.tx === view.taxon || !sameText(e.sp, e.c));   // see speciesKey
+  const isSighting = (e, name, tx = view.taxon) => e.sp === name && (e.tx === tx || !sameText(e.sp, e.c));   // see speciesKey
   const countOf = name => s.events.filter(e => isSighting(e, name)).length;
   const cards = {};
 
@@ -1528,9 +1528,12 @@ function renderSession(s) {
     save(); setEdit('');
   };
   const deleteAllOwn = async () => {
-    const all = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
-    if (!all.length) return;
-    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'My list' : 'the species you added to this location'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
+    const own = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
+    if (!own.length) return;
+    // As with a single Delete, a species with records in this session stays.
+    const all = own.filter(p => !s.events.some(e => isSighting(e, p.n, p.tx))), kept = own.length - all.length;
+    if (!all.length) return notify('Nothing to delete: all these species have records in this session. Remove the records with − first.');
+    if (!await ask(`Delete ${kept ? '' : 'all '}${all.length} species of ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, kept ? `Delete ${all.length}` : 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
