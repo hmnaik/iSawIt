@@ -1,7 +1,8 @@
 """Builds config.json from the BCI species CSVs. Run: python build_config.py
 'n' = scientific name (what gets recorded), 'c' = common name (optional; app falls back to 'n'). Extra common names live in common_names_extra.csv. Subspecies (3-word names) are dropped.
-Groups in QUICK_LIMIT (Insects): Quick = first N species, Full = all."""
-import csv, glob, json
+Groups in QUICK_LIMIT (Insects): Quick = first N species, Full = all.
+Also writes the place packs (packs/<id>.json) and packs/index.json: see PACKS below. The app does not read packs yet (step 1 of the packs plan)."""
+import csv, glob, json, os
 
 # Groups (tabs): name -> CSV filename pattern. Add, remove or rename freely; each file needs ScientificName,CommonName columns.
 # QUICK_LIMIT: for a group listed here, Quick = its first N species and Full = all of them. Other groups use one list for both.
@@ -46,3 +47,25 @@ cfg = {
 with open("config.json", "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=1)
 print({k: len(v) for k, v in data.items()})
+
+# ---------- place packs ----------
+# One pack = one place: {"schema": 1, "id", "name", "version", "groups": {group: {"quick": [...], "full": [...]}}}.
+# Quick and Full always both exist; they are the same list unless the group is in QUICK_LIMIT. Raise "version" when a pack's species change.
+# packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
+PACKS = [{"id": "bci", "name": "Barro Colorado Island, Panama", "version": 1, "files": FILES}]
+os.makedirs("packs", exist_ok=True)
+index = []
+for p in PACKS:
+    groups = {}
+    for tx in p["files"]:
+        full = data[tx]
+        groups[tx] = {"quick": full[:QUICK_LIMIT[tx]] if tx in QUICK_LIMIT else full, "full": full}
+    pack = {"schema": 1, "id": p["id"], "name": p["name"], "version": p["version"], "groups": groups}
+    path = "packs/%s.json" % p["id"]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(pack, f, ensure_ascii=False, separators=(",", ":"))
+    index.append({"id": p["id"], "name": p["name"], "version": p["version"], "file": path, "bytes": os.path.getsize(path),
+                  "groups": {tx: len(g["full"]) for tx, g in groups.items()}})
+with open("packs/index.json", "w", encoding="utf-8") as f:
+    json.dump({"schema": 1, "packs": index}, f, ensure_ascii=False, indent=1)
+print("packs:", [(i["id"], i["bytes"]) for i in index])

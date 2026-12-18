@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "packs": [
+  {
+   "id": "bci",
+   "name": "Barro Colorado Island, Panama",
+   "version": 1,
+   "file": "packs/bci.json",
+   "bytes": 78673,
+   "groups": {
+    "Bats": 44,
+    "Birds": 48,
+    "Mammals": 82,
+    "Insects": 1939
+   }
+  }
+ ]
+}
