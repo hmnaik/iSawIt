@@ -17,11 +17,11 @@
   },
   {
    "id": "kaziranga-test",
-   "name": "Kaziranga National Park (test list)",
+   "name": "Kaziranga National Park · Birds (test list)",
    "country": "India",
-   "version": 1,
+   "version": 2,
    "file": "packs/kaziranga-test.json",
-   "bytes": 58091,
+   "bytes": 58100,
    "groups": {
     "Birds": 560
    }

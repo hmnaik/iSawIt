@@ -56,7 +56,7 @@ print({k: len(v) for k, v in data.items()})
 PACKS = [
     {"id": "bci", "name": "Barro Colorado Island", "country": "Panama", "version": 1, "files": FILES, "quick_limit": QUICK_LIMIT},
     # Test list: bird species recorded in a box around Kaziranga NP (GBIF occurrence records, English names from GBIF). Replace with a checked list.
-    {"id": "kaziranga-test", "name": "Kaziranga National Park (test list)", "country": "India", "version": 1,
+    {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds (test list)", "country": "India", "version": 2,
      "files": {"Birds": "kaziranga_birds_test.csv"}, "quick_limit": {}},
 ]
 os.makedirs("packs", exist_ok=True)
