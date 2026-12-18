@@ -52,7 +52,9 @@ There are two separate lists on the start screen.
 ### Recording sightings
 - Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
+- **Several at once:** after a tap, the bar shows **×N**. Press it and type how many are in the group; the tap you just made counts as one of them, and the app adds the rest. The button then hides for that sighting, so tap the species again for more.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
+- **Remove several:** press and hold **−** (about half a second), type how many, and confirm once. The newest sightings of that species are removed first. Typing more than the count shows "Invalid entry" in red and changes the number to the count. The confirmation says how many voice notes will be deleted.
 - **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Seen** to show only the species you have recorded in this session.
 - **Switch to Latin names** / **Switch to common names** at the bottom of the list changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
@@ -70,7 +72,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 - **Record:** press the microphone, wait for the vibration, then speak. Press **■** to stop.
 - Recording also stops and saves at the time limit, or when you do anything else: tap a species, switch tabs, search, press **End**, lock the phone. Scrolling does not stop it.
 - **▶** plays the note. **✕** removes the note but keeps the sighting. To redo a note, press **✕** and record again.
-- Each sighting can have one note. Pressing **−** on a sighting with a note asks before removing both.
+- Each sighting can have one note. Removing a sighting that has a note (with **−** or a long press) asks before removing both.
 - Set the maximum length (15, 30 or 60 seconds) on the start screen.
 - The first note asks for microphone permission, so make a test note before you go. If you refuse, counting still works.
 
