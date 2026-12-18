@@ -1024,6 +1024,23 @@ function openAbout() {
       h('p', { class: 'small' }, 'Licence terms: ', a('License.txt', 'PolyForm Noncommercial 1.0.0', true))));
   document.body.append(ov);
 }
+function openPrivacy() {
+  if (document.querySelector('.privacybox')) return;
+  const close = () => ov.remove();
+  const b = t => h('b', {}, t), p = (...x) => h('p', {}, ...x);
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
+    h('div', { class: 'dialog aboutbox privacybox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Privacy & data' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Privacy & data'), h('button', { class: 'link', onclick: close }, 'Close')),
+        p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
+        p(b('Location and microphone '), 'are used only by the app on your phone. Your position is saved with your sightings, on the phone, and only during a session. The microphone is on only while you record a voice note. Counting works without either.'),
+        p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not collect your IP address. As with any website, the company that hosts the app files sees an IP address when your phone loads or updates the app. It does not get your sightings.'),
+        p(b('Sharing is your choice. '), 'Exported files can contain your name, exact locations and voices, so check them first. Ask people before recording them, and take care with the locations of sensitive species.'),
+        p(b('Contributing data is voluntary. '), 'Contact us first, and we will explain how it would be used.'),
+        p(b('If you email us, '), 'we receive your email address and what you write. We use them only to reply or to send what you asked for.'),
+        p(b('Deleting: '), 'delete sessions in the app, or clear the site data in your browser to remove everything. Files you already exported are not affected.'),
+        p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.')));
+  document.body.append(ov);
+}
 function openTell() {
   if (document.querySelector('.tellbox')) return;
   const close = () => ov.remove();
@@ -1332,28 +1349,10 @@ function renderHome() {
     h('button', { 'aria-label': 'Close', onclick: e => { moveClosed = true; e.currentTarget.parentNode.remove(); } }, '✕'));
 
   const b = t => h('b', {}, t);
-  const li = (...x) => h('li', {}, ...x);
-  const p = (...x) => h('p', {}, ...x);
-  const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
-  const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
-  const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Tell us');
-
-  const about = h('button', { class: 'guidebtn', onclick: openAbout }, 'About iSawIt');
-
-  const privacy = section('Privacy & data',
-    p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
-    p(b('Location and microphone '), 'are used only by the app on your phone. Your position is saved with your sightings, on the phone, and only during a session. The microphone is on only while you record a voice note. Counting works without either.'),
-    p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not collect your IP address. As with any website, the company that hosts the app files sees an IP address when your phone loads or updates the app. It does not get your sightings.'),
-    p(b('Sharing is your choice. '), 'Exported files can contain your name, exact locations and voices, so check them first. Ask people before recording them, and take care with the locations of sensitive species.'),
-    p(b('Contributing data is voluntary. '), 'Contact us first, and we will explain how it would be used.'),
-    p(b('If you email us, '), 'we receive your email address and what you write. We use them only to reply or to send what you asked for.'),
-    p(b('Deleting: '), 'delete sessions in the app, or clear the site data in your browser to remove everything. Files you already exported are not affected.'),
-    p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
-
   // First visit only: points at the Help button. People who already have sessions never see it.
   const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
     h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
-    h('div', {}, h('b', {}, 'Saw something? Log it in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' for user guide.')),
+    h('div', {}, h('b', {}, 'Exploring wildlife?'), h('p', {}, 'Log sightings in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' for user guide.')),
     h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
   if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
   const wiggle = welcome && Date.now() < wiggleUntil;
@@ -1378,7 +1377,10 @@ function renderHome() {
         done.length ? h('div', { class: 'allrow' },
           h('button', { class: 'link', onclick: () => openExport(null) }, 'Export all'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
-      h('div', { class: 'duo' }, tell, about), privacy,
+      h('div', { class: 'pills' },
+        h('button', { onclick: openTell }, 'Say hi?'),
+        h('button', { onclick: openAbout }, 'About'),
+        h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 
