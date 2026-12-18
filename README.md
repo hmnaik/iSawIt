@@ -53,7 +53,7 @@ There are two separate lists on the start screen.
 - Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
-- **Search** finds a species by Latin or common name. Tick **Seen** to show only the species you have recorded in this session.
+- **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Seen** to show only the species you have recorded in this session.
 - **Switch to Latin names** / **Switch to common names** at the bottom of the list changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 

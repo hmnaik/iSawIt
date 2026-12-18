@@ -11,6 +11,7 @@ let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
 let moveClosed = false;   // move banner closed; not stored, so it returns when the app is next opened
+let helpWiggled = false;  // the Help button wiggles once, not on every redraw of the start screen
 
 // ---------- storage ----------
 function loadDb() {
@@ -240,6 +241,8 @@ function matchSpecies(list, c, l) {
   const hits = list.filter(x => sameText(x.c, c));
   return hits.length === 1 ? hits[0] : null;
 }
+// For searching: "red lored" finds "Red-lored", and "thomas's" typed with either apostrophe (or none) finds "Thomas's".
+const fold = s => s.toLowerCase().replace(/['’]/g, '').replace(/[-\s]+/g, ' ');
 // Species of a sighting. The common name is stored with it (e.c); older sightings look it up.
 const eventSpecies = e => ({ n: e.sp, c: e.c ?? (knownSpecies(e.tx, e.sp) || {}).c ?? '' });
 // A name without a Latin one is only unique within its group ("Unknown" can be a bird and an insect).
@@ -950,8 +953,15 @@ function openTell() {
       ...tellNodes()));
   document.body.append(ov);
 }
+// The first-visit card is gone for good once closed, once Help is opened or once a session is started.
+function dismissWelcome() {
+  if (!db.helpSeen) { db.helpSeen = true; save(); }
+  const el = document.querySelector('.welcome');
+  if (el) el.remove();
+}
 function openGuide() {
   if (document.querySelector('.guidebox')) return;
+  dismissWelcome();
   let at = 0, x0 = null;
   const body = h('div', { class: 'cardbody' });
   const dots = h('span', { class: 'dots' });
@@ -1164,6 +1174,7 @@ function renderHome() {
     // Which location list the session used (id and name at the start, so it stays right if the location is removed later).
     if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'Barro Colorado Island' : (packInfo() || {}).name || '' };
     db.sessions.push(s);
+    db.helpSeen = true;
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     save();
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
@@ -1247,10 +1258,19 @@ function renderHome() {
     p(b('Deleting: '), 'delete sessions in the app, or clear the site data in your browser to remove everything. Files you already exported are not affected.'),
     p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
 
+  // First visit only: points at the Help button. People who already have sessions never see it.
+  const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
+    h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
+    h('div', {}, h('b', {}, 'iSawIt: See it. Tap it. Logged.'), h('p', {}, 'New here? Tap ', h('b', {}, 'Help'), ' for 3 quick steps.')),
+    h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
+  const wiggle = welcome && !helpWiggled;
+  if (wiggle) helpWiggled = true;
+
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt'),
-      h('button', { class: 'helpbtn', onclick: openGuide, 'aria-label': 'How to use iSawIt' }, 'Help')),
+      h('button', { class: wiggle ? 'helpbtn wiggle' : 'helpbtn', onclick: openGuide, 'aria-label': 'How to use iSawIt' }, 'Help')),
     h('main', {},
+      welcome,
       moveBanner,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
@@ -1420,10 +1440,10 @@ function renderSession(s) {
         h('button', { class: 'addnew', onclick: addSpecies }, '+ Add species to my list'));
       return;
     }
-    const q = view.q.trim().toLowerCase();
+    const q = fold(view.q.trim());
     const items = (data[view.taxon] || []).filter(it =>
       (view.edit ? view.edit === 'hide' || isOwn(view.taxon, it.n) : !isHidden(view.taxon, it.n)) &&
-      (!q || it.n.toLowerCase().includes(q) || (it.c || '').toLowerCase().includes(q)) &&
+      (!q || fold(it.n).includes(q) || fold(it.c || '').includes(q)) &&
       (!view.seenOnly || countOf(it.n) > 0));
     const nodes = items.map(it => {
       if (view.edit) {
@@ -1540,11 +1560,13 @@ function renderSession(s) {
   };
 
   root.replaceChildren(
-    h('header', { class: 'sticky' },
-      h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats, gpsInfo),
-      h('button', { class: 'end', onclick: end }, 'End')),
+    // Header and search stay on screen while a long list scrolls; the group tabs scroll away.
+    h('div', { class: 'topbar' },
+      h('header', { class: 'sticky' },
+        h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats, gpsInfo),
+        h('button', { class: 'end', onclick: end }, 'End')),
+      h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen'))),
     tabs,
-    h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
     list,
     editBar,
     bar);
