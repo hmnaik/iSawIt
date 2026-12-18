@@ -997,10 +997,10 @@ function openPlaces(onClose) {
   };
   function draw() {
     const groups = rows();
-    body.replaceChildren(
+    body.replaceChildren(...[
       status ? h('p', { class: 'note' }, status) : null,
       ...groups.flatMap(g => [h('h3', {}, g.c), ...g.list.map(rowFor)]),
-      !groups.length && !status ? h('p', { class: 'note' }, 'No place lists to show.') : null);
+      !groups.length && !status ? h('p', { class: 'note' }, 'No place lists to show.') : null].filter(Boolean));
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov && !busy) close(); } },
     h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Place lists' },
