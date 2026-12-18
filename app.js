@@ -1175,6 +1175,13 @@ function renderSession(s) {
     for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
+  const deleteAllOwn = async () => {
+    const all = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
+    if (!all.length) return;
+    if (!await ask(`Delete all ${all.length} species of ${isCustom ? 'your Custom list' : 'your added species (Quick and Full lists)'}? Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
+    for (const p of all) deleteOwn(s.listType, p.tx, p.n);
+    save(); setEdit('');
+  };
   const renameSpecies = (tx, it) => openSpeciesForm({
     title: 'Rename species', button: 'Save', tx, common: it.c || '', latin: noLatin(it) ? '' : it.n,
     note: 'Also updates this session. Past sessions keep the old name.',
@@ -1323,6 +1330,7 @@ function renderSession(s) {
       h('small', {}, text),
       view.edit === 'hide' && n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
       view.edit === 'delete' && p ? h('button', { class: 'link danger', onclick: deletePicked }, `Delete ${p}`) : null,
+      view.edit === 'delete' && !p ? h('button', { class: 'link danger', onclick: deleteAllOwn }, 'Delete all') : null,
       h('button', { class: 'link', onclick: () => setEdit('') }, view.edit === 'delete' ? 'Cancel' : 'Done')].filter(Boolean));
   };
 

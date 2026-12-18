@@ -99,7 +99,7 @@ Select **Custom list** on the start screen, then tap **Import custom list**. Cho
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
 - **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and Custom.
-- **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records.
+- **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records. **Delete all** (shown while nothing is selected) removes every species you added, in all groups of that list, after one confirmation. Built-in species are never removed.
 - **Rename:** tap a species, correct its names and tap **Save**. The sightings of the current session get the new name too. Past sessions keep the old name.
 
 Good to know:
