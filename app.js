@@ -1233,7 +1233,6 @@ function renderHome() {
   const p = (...x) => h('p', {}, ...x);
   const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
   const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
-  const guide = h('button', { class: 'guidebtn', onclick: openGuide }, 'How to use iSawIt');
   const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Using iSawIt? Tell us');
 
   const about = h('button', { class: 'guidebtn', onclick: openAbout }, 'About iSawIt');
@@ -1249,7 +1248,8 @@ function renderHome() {
     p(b('Please note: '), 'the data on your phone is not encrypted by the app. This test version comes without any guarantee.'));
 
   root.replaceChildren(
-    h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt')),
+    h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt'),
+      h('button', { class: 'helpbtn', onclick: openGuide, 'aria-label': 'How to use iSawIt' }, 'Help')),
     h('main', {},
       moveBanner,
       h('label', {}, 'Observer', obs),
@@ -1266,7 +1266,7 @@ function renderHome() {
         done.length ? h('div', { class: 'allrow' },
           h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
-      guide, tell, about, privacy,
+      tell, about, privacy,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 
