@@ -54,7 +54,7 @@ function h(tag, attrs, ...kids) {
 
 // The app's own pop-ups: the browser's alert/confirm/prompt put the site address on top.
 // notify = message, ask = question (true/false), askText = text entry (string, '' if cancelled).
-function dialogBox({ text, ok = 'OK', cancel, danger, input }) {
+function dialogBox({ text, ok = 'OK', cancel, danger, input, alt }) {
   const open = [...document.querySelectorAll('.ask')];
   // A second question (double tap) is dropped, and the same message is not stacked.
   if (cancel ? open.length : open.some(o => o.dataset.text === text)) return Promise.resolve(null);
@@ -70,6 +70,7 @@ function dialogBox({ text, ok = 'OK', cancel, danger, input }) {
     const box = h('form', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': text, tabindex: '-1', onsubmit: submit },
       h('p', {}, text), field,
       h('button', { class: danger ? 'primary danger' : 'primary', type: 'submit' }, ok),
+      alt ? h('button', { class: 'link del', type: 'button', onclick: () => { if (Date.now() - born >= 350) close('alt'); } }, alt) : null,
       cancel ? h('button', { class: 'link', type: 'button', onclick: () => close(null) }, 'Cancel') : null);
     const ov = h('div', { class: input ? 'overlay top ask' : 'overlay ask' }, box);
     ov.dataset.text = text;
@@ -163,6 +164,12 @@ async function removePack(id) {
   await packStore('readwrite', st => st.delete(id));
   delete db.packs.have[id];
   if (db.packs.active === id) { db.packs.active = ''; applyPack(null); }
+  save();
+}
+// Deletes the species the user added to a location, and its hidden flags.
+function dropAdditions(id) {
+  delete db.added[id];
+  delete db.hidden[id + ':quick']; delete db.hidden[id + ':full'];
   save();
 }
 // At start: loads the active pack. A stored copy that the browser lost is forgotten, so that it can be downloaded again.
@@ -1012,8 +1019,13 @@ function openPlaces(onClose) {
         newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this location. Check your connection and try again.')) : null,
         act('Remove', async () => {
           const mine = Object.values(db.added[p.id] || {}).reduce((n, l) => n + l.length, 0);
-          if (!await ask(`Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.${mine ? ` The ${mine} species you added to it are kept and come back with it.` : ''}`, 'Remove', true)) return;
-          run(p.id, () => removePack(p.id), 'Could not remove this location.');
+          const text = `Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.`;
+          // With additions there are two ways to remove: keep them (they come back with the location) or delete them too.
+          const how = mine
+            ? await dialogBox({ text: `${text}\n\nYou added ${mine} species to it. Keep them, or delete them too?`, ok: 'Remove, keep my additions', alt: 'Remove and delete my additions', cancel: true })
+            : (await ask(text, 'Remove', true)) ? true : null;
+          if (!how) return;
+          run(p.id, async () => { await removePack(p.id); if (how === 'alt') dropAdditions(p.id); }, 'Could not remove this location.');
         }, 'link del')];
     return h('div', { class: 'row place' },
       h('div', {}, h('b', {}, p.name),
