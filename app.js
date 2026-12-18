@@ -1130,10 +1130,10 @@ function renderHome() {
       h('label', { class: 'chk' }, listRadioQuick, 'Quick list'),
       h('label', { class: 'chk' }, listRadioFull, 'Full list')),
     // Import and export cover only the species the user added to this location; its own list comes with the download.
-    h('div', { class: 'locrow' },
-      h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
-      h('button', { class: 'link', onclick: exportPlaceList }, 'Export'),
-      placeBtn),
+    h('div', { class: 'locrow' }, placeBtn,
+      h('div', { class: 'ends' },
+        h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, 'Import'),
+        h('button', { class: 'link', onclick: exportPlaceList }, 'Export'))),
     h('small', {}, 'Import and export cover only the species you added to this location.')
   ] : [
     h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
@@ -1142,8 +1142,9 @@ function renderHome() {
   const myPanel = h('div', { class: 'listpanel' },
     h('small', {}, 'Your own species, for anywhere. Build it as you go or import a file.'),
     h('div', { class: 'locrow' },
-      h('button', { class: 'link', onclick: () => openImportDialog(redraw) }, 'Import'),
-      h('button', { class: 'link', onclick: exportMyList }, 'Export')));
+      h('div', { class: 'ends' },
+        h('button', { class: 'link', onclick: () => openImportDialog(redraw) }, 'Import'),
+        h('button', { class: 'link', onclick: exportMyList }, 'Export'))));
   const listPicker = h('div', { class: 'listbox' },
     h('div', { class: 'sides' },
       h('label', { class: 'chk' }, listRadioPlace, 'Location'),
