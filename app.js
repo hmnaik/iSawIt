@@ -326,28 +326,17 @@ function buildCsv(sessions) {
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
-async function shareFile(text, name, mime) {
-  const file = new File([text], name, { type: mime || 'text/csv' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      return;
-    }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  saveFile(file, name);
-}
 function saveFile(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-function stampName(prefix) {
+function stampName(prefix, ext = 'csv') {
   const d = new Date();
-  return `${prefix}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+  return `${prefix}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
 }
 const sessionFile = s => `isawit_${s.id}`;   // unique per session; used for CSV, ZIP and the CSV inside the ZIP
-function shareSession(s) { return shareFile(buildCsv([s]), `${sessionFile(s)}.csv`); }
 
 // ---------- map file (KML): one pin per tap that has a position, and a line joining them ----------
 // Opens in Organic Maps, Google Earth, My Maps, QGIS. Pins keep the tap time; a pin with an old GPS fix is tinted red.
@@ -368,18 +357,6 @@ function kmlText(s) {
     + `<Style id="path"><LineStyle><color>ff4a6f1f</color><width>3</width></LineStyle></Style><Style id="old"><IconStyle><color>ff2026b3</color></IconStyle></Style>`
     + `${pins.join('')}${line}</Document></kml>\n`;
 }
-async function shareMap(s) {
-  const kml = kmlText(s);
-  if (!kml) return notify('No positions were recorded in this session (GPS was off or had no signal), so there is no map file.');
-  if (!await ask('This makes a map file (KML) with the position of each tap. Open it in a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings on a map. iSawIt does not upload it anywhere.', 'Continue')) return;
-  return shareFile(kml, `${sessionFile(s)}.kml`, KML_MIME);
-}
-async function exportAll() {
-  const done = db.sessions.filter(s => s.end);
-  if (!await ask(`This combines all ${done.length} finished session${done.length === 1 ? '' : 's'} into one CSV file and downloads it. Voice notes are not included. Continue?`, 'Export')) return;
-  saveFile(new Blob([buildCsv(done)], { type: 'text/csv' }), stampName('isawit_all'));
-}
-
 // ---------- custom list import / export ----------
 // Group (tab) names come from config.json, so a region can add or drop groups without code changes.
 // groupNames: groups that have built-in species data (tabs in Quick/Full).
@@ -806,7 +783,7 @@ for (const type of ['click', 'input']) document.addEventListener(type, ev => {
 function icon(name) {
   const paths = {
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
-    download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+    export: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>',
   };
   const el = h('span', { class: 'ico', 'aria-hidden': 'true' });
   el.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
@@ -871,25 +848,108 @@ async function zipBlob(files) {
   const end = le([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, centralSize], [4, offset], [2, 0]);
   return new Blob([...parts, ...central, end], { type: 'application/zip' });
 }
-async function downloadSession(s) {
-  const csv = new Blob([buildCsv([s])], { type: 'text/csv' });
-  const kml = kmlText(s), kmlBlob = kml ? new Blob([kml], { type: KML_MIME }) : null;
-  const notes = noteEvents(s);
-  if (!notes.length) {   // no voice notes: the CSV, and (if there are positions) the map file, as two files with matching names
-    saveFile(csv, `${sessionFile(s)}.csv`);
-    if (kmlBlob) setTimeout(() => saveFile(kmlBlob, `${sessionFile(s)}.kml`), 500);   // a second download right after the first can be blocked
-    return;
-  }
-  const files = [{ name: `${sessionFile(s)}.csv`, blob: csv, date: new Date() }];
-  if (kmlBlob) files.push({ name: `${sessionFile(s)}.kml`, blob: kmlBlob, date: new Date() });
+// ---------- export: one card for a single session and for "Export all" ----------
+// kind: 'csv', 'map' (KML; none without positions) or 'all' (CSV, map and voice notes in audio/).
+async function sessionFiles(s, kind) {
+  const base = sessionFile(s), files = [], date = new Date();
   let missing = 0;
-  for (const e of notes) {
+  if (kind !== 'map') files.push({ name: `${base}.csv`, blob: new Blob([buildCsv([s])], { type: 'text/csv' }), date });
+  const kml = kind === 'csv' ? '' : kmlText(s);
+  if (kml) files.push({ name: `${base}.kml`, blob: new Blob([kml], { type: KML_MIME }), date });
+  if (kind === 'all') for (const e of noteEvents(s)) {
     const blob = await getClip(obsId(s, e));
     if (blob) files.push({ name: 'audio/' + noteFile(e), blob, date: new Date(e.t) }); else missing++;
   }
-  try { saveFile(await zipBlob(files), `${sessionFile(s)}.zip`); }
-  catch (e) { return notify('Could not create the download. Nothing was deleted.'); }
-  if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the download.`);
+  return { files, missing };
+}
+// The one file to save or share. A single session: the CSV or KML as it is, 'all' as a ZIP.
+// All sessions (s = null): always a ZIP; with 'all' each session gets a folder, so voice file names cannot clash.
+async function exportFile(s, done, kind) {
+  const files = [];
+  let missing = 0;
+  for (const x of s ? [s] : done) {
+    const r = await sessionFiles(x, kind);
+    missing += r.missing;
+    files.push(...(!s && kind === 'all' ? r.files.map(f => ({ ...f, name: `${sessionFile(x)}/${f.name}` })) : r.files));
+  }
+  if (s && kind !== 'all') return { file: new File([files[0].blob], files[0].name, { type: files[0].blob.type }), missing };
+  const name = s ? `${sessionFile(s)}.zip` : stampName('isawit_all', 'zip');
+  return { file: new File([await zipBlob(files)], name, { type: 'application/zip' }), missing };
+}
+// Browsers built on Chrome refuse to share KML and ZIP files, and canShare() alone does not tell. iPhone Chrome ("CriOS") is not one of them.
+const canSend = (name, type) => !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], name, { type })] }))
+  && (name.endsWith('.csv') || !/Chrome\//.test(navigator.userAgent));
+
+function openExport(s) {   // s = a finished session, or null for all of them (no Share there)
+  if (document.querySelector('.ask')) return;
+  const done = db.sessions.filter(x => x.end), list = s ? [s] : done;
+  const hasMap = list.some(x => kmlText(x));
+  const notes = list.flatMap(noteEvents);
+  const size = fmtSize(list.reduce((n, x) => n + new Blob([buildCsv([x]), kmlText(x)]).size, 0) + notes.reduce((n, e) => n + e.note.b, 0));
+  const inside = ['CSV', hasMap ? 'map' : '', notes.length ? 'voice' : ''].filter(Boolean).join(', ');
+  const types = { csv: ['x.csv', 'text/csv'], map: ['x.kml', KML_MIME], all: ['x.zip', 'application/zip'] };
+  const born = Date.now();
+  let kind = 'csv', ready = null, turn = 0, busy = false, closed = false;
+
+  const close = () => { closed = true; ov.remove(); };
+  const failed = () => { close(); notify('Could not create the download. Nothing was deleted.'); };
+  const finish = missing => {
+    close();
+    if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the export.`);
+  };
+  const update = () => {
+    saveBtn.disabled = busy || !!(s && !ready);
+    saveBtn.textContent = busy ? 'Preparing…' : 'Export';
+    if (shareBtn) shareBtn.disabled = !(ready && canSend(...types[kind]));
+  };
+  // One session: the file is made as soon as it is chosen, because a phone only shares straight after a tap.
+  const prepare = async () => {
+    const mine = ++turn;
+    ready = null; update();
+    try { const r = await exportFile(s, done, kind); if (mine === turn) ready = r; }
+    catch (e) { if (mine === turn && !closed) failed(); return; }
+    update();
+  };
+  const doExport = async () => {
+    if (busy || Date.now() - born < 350) return;   // the second tap of a double tap must not export
+    busy = true; update();
+    let r;
+    try { r = ready || await exportFile(s, done, kind); }
+    catch (e) { if (!closed) failed(); return; }
+    if (closed) return;   // cancelled while a large ZIP was being made
+    saveFile(r.file, r.file.name);
+    finish(r.missing);
+  };
+  const share = async () => {
+    if (!ready || Date.now() - born < 350) return;
+    const { file, missing } = ready;
+    try { await navigator.share({ files: [file], title: file.name }); }
+    catch (e) {
+      if (e && e.name === 'AbortError') return;   // share sheet closed: the card stays
+      saveFile(file, file.name);
+      close();
+      return notify('Sharing did not work, so the file was saved on this device instead.');
+    }
+    finish(missing);
+  };
+
+  const option = (value, title, text, off) => h('label', { class: off ? 'opt off' : 'opt' },
+    h('input', { type: 'radio', name: 'exportkind', checked: value === kind, disabled: off, onchange: () => { kind = value; if (s) prepare(); } }),
+    h('span', {}, h('b', {}, title), h('small', {}, text)));
+  const saveBtn = h('button', { class: 'primary', type: 'button', onclick: doExport }, 'Export');
+  const shareBtn = s ? h('button', { class: 'primary', type: 'button', onclick: share }, 'Share') : null;
+  const title = s ? `Export: ${s.spot}` : `Export all ${done.length} session${done.length === 1 ? '' : 's'}`;
+  const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' },
+    h('p', {}, h('b', {}, title), s ? null : '\nSaved as one ZIP file.'),
+    option('csv', 'CSV', s ? 'Table of sightings' : 'A table per session'),
+    option('map', 'Map file', !hasMap ? 'No positions recorded' : s ? 'Open in Organic Maps (free, offline) or Google Earth' : 'A map per session, for Organic Maps or Google Earth', !hasMap),
+    option('all', 'All', s ? `ZIP: ${inside} (${size})` : `A folder per session: ${inside} (${size})`),
+    h('div', { class: 'exportbtns' }, saveBtn, shareBtn, h('button', { class: 'link', type: 'button', onclick: close }, 'Cancel')));
+  const ov = h('div', { class: 'overlay ask' }, box);
+  ov.dataset.text = title;
+  document.body.append(ov);
+  box.focus();
+  if (s) prepare();
 }
 
 // ---------- how to use: three cards ----------
@@ -913,9 +973,9 @@ const GUIDE = [
   { title: 'Logging and storing', blocks: [
     { ul: ['**Log voice:** for each observation (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
       '**GPS logging:** each observation (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
-      '**Download:** data is available on the start screen once the session ends. Save the locations (**CSV**) and the map file (**KML**) separately, or the complete session with audio (ZIP) using the **download arrow**. The map file opens in **Organic Maps**.',
-      '**Export all sessions** combines only the CSV of all sessions.',
-      '**Download regularly.** Clearing browser data erases everything.',
+      '**Export:** once a session ends, tap **Export** beside it on the start screen. Choose **CSV** (the data), **Map file** (opens in **Organic Maps**) or **All** (ZIP, with voice notes), then **Export** or **Share**.',
+      '**Export all** saves every session in one ZIP file.',
+      '**Export regularly.** Clearing browser data erases everything.',
       'Data analytics: **iSawIt Studio** coming soon.'] }] }];
 
 function markText(str) {   // **bold** and _italic_ to elements
@@ -1223,12 +1283,10 @@ function renderHome() {
             h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
             notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
           h('div', { class: 'acts' },
-            h('button', { onclick: () => shareSession(s) }, 'CSV'),
-            h('button', { onclick: () => shareMap(s) }, 'Map file'),
+            h('button', { onclick: () => openExport(s) }, icon('export'), ' Export'),
             notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
-            h('button', { 'aria-label': 'Download to this device', title: 'Download to this device', onclick: () => downloadSession(s) }, icon('download')),
             h('button', { class: 'del', onclick: async () => {
-              if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Download first if you want to keep it. Files already downloaded stay on your device.`, 'Delete session', true)) {
+              if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Export first if you want to keep it. Files already exported stay on your device.`, 'Delete session', true)) {
                 deleteClips(notes.map(e => obsId(s, e)));
                 db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
               }
@@ -1240,7 +1298,7 @@ function renderHome() {
     const all = db.sessions.filter(s => s.end), n = all.length;
     const clips = all.flatMap(s => noteEvents(s).map(e => obsId(s, e)));
     const what = `${n === 1 ? 'the finished session' : `all ${n} finished sessions`}${clips.length ? ` and ${clips.length} voice note${clips.length === 1 ? '' : 's'}` : ''}`;
-    if (!await ask(`Delete ${what}? Download first if you want to keep them. This cannot be undone.`, 'Delete all', true)) return;
+    if (!await ask(`Delete ${what}? Export first if you want to keep them. This cannot be undone.`, 'Delete all', true)) return;
     deleteClips(clips);
     db.sessions = db.sessions.filter(s => !s.end);
     save(); render();
@@ -1312,7 +1370,7 @@ function renderHome() {
         h('summary', {}, `Finished sessions${done.length ? ` · ${done.length}` : ''}`),
         history,
         done.length ? h('div', { class: 'allrow' },
-          h('button', { class: 'link', onclick: exportAll }, 'Export all sessions (CSV)'),
+          h('button', { class: 'link', onclick: () => openExport(null) }, 'Export all'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       tell, about, privacy,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));

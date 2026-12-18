@@ -77,7 +77,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 - Set the maximum length (15, 30 or 60 seconds) on the start screen.
 - The first note asks for microphone permission, so make a test note before you go. If you refuse, counting still works.
 
-**Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you download them. They are not encrypted, and a recording may include other people's voices.
+**Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you export them. They are not encrypted, and a recording may include other people's voices.
 
 ### Adding a species that isn't listed
 Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
@@ -113,10 +113,12 @@ Good to know:
 
 ### Ending a session and exporting
 - Tap **End** in the header and confirm. The session moves to **Finished sessions** on the start screen, which opens so that you can export straight away. At other times, tap it to open it; the number shows how many sessions it holds.
-- Each finished session has a **CSV** button. **Export all sessions (CSV)** asks for confirmation, then downloads one CSV with the sightings of all finished sessions. It does not include voice notes: to keep those, use the download arrow on each session.
-- On a phone, **CSV** goes through your share sheet (email, Drive, messaging and so on). On a computer it downloads.
-- **Map file** makes a KML file with a pin for every tap that has a GPS position (named with the species and the time) and a line joining the taps. On a phone it goes through your share sheet: choose a map app such as Organic Maps (free, works offline) or Google Earth to see your sightings on a real map. On a computer it downloads, and Google Earth, Google My Maps or QGIS open it. A pin whose GPS position was more than 10 seconds old is red. The file stays on your device, and a session without any recorded position has no map file.
-- The **download arrow** saves the session on your device (usually in Downloads): the CSV and, if the session has GPS positions, the map file (two files with the same name), or, if the session has voice notes, one ZIP with the CSV, the map file and an `audio` folder.
+- Each finished session has an **Export** button. It opens a card with three choices, then **Export** (saves the file on your device, usually in Downloads), **Share** (your phone's share sheet) or **Cancel**:
+  - **CSV:** the table of sightings.
+  - **Map file:** a KML file with a pin for every tap that has a GPS position (named with the species and the time) and a line joining the taps. Open it in a map app such as Organic Maps (free, works offline), Google Earth, Google My Maps or QGIS. A pin whose GPS position was more than 10 seconds old is red. A session without any recorded position has no map file.
+  - **All:** one ZIP with the CSV, the map file and, if there are voice notes, an `audio` folder.
+- **Share** is grey where the browser cannot send that kind of file: on Android only the CSV can be shared, so save the map file or ZIP with **Export** and open it from Downloads.
+- **Export all** (below the sessions) has the same three choices and always saves one ZIP, without **Share**: a CSV per session, a map file per session, or a folder per session with everything. It does not combine sessions into one table.
 - One session's CSV, map file and ZIP (and the files inside it) share one name: `isawit_<observer>_<start date>T<start time>`.
 - **Notes** appears if the session has voice notes. Play or delete them there.
 - **✕** next to a session deletes it and its voice notes from the app. Files you already downloaded stay on your device.

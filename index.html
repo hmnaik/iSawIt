@@ -182,6 +182,15 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .adv .field{margin:12px 0}
 .allrow{display:flex;justify-content:space-between;gap:24px;margin:12px 0 24px}
 .link.del{color:var(--red)}
+.dialog .opt{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;font-weight:400}
+.dialog .opt input{flex:none;width:20px;height:20px;margin:1px 0 0;padding:0}
+.opt b,.opt small{display:block}
+.opt small{color:var(--mut);font-size:13px}
+.opt.off{opacity:.45}
+.exportbtns{display:flex;gap:8px;margin-top:4px}
+.exportbtns .primary{flex:1;min-width:0;padding:12px}
+.exportbtns .primary:disabled{opacity:.4;cursor:default}
+.ask .exportbtns .link{width:auto;margin:0}
 .promise{font-size:14px;color:var(--mut);text-align:center;margin:20px 0 8px}
 .promise b{color:var(--g)}
 @media(min-width:700px){#list{grid-template-columns:repeat(3,1fr)}}
