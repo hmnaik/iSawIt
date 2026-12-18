@@ -95,6 +95,11 @@ const notify = text => dialogBox({ text });
 const ask = (text, ok, danger) => dialogBox({ text, ok, danger, cancel: true }).then(v => !!v);
 const askText = (text, ok, opts = {}) => dialogBox({ text, ok, input: true, cancel: true, ...opts }).then(v => v || '');
 const pad = n => String(n).padStart(2, '0');
+// "18 Dec 07:10" for lists on screen; the year only if it is not the current one. Files keep the full date.
+function shortStamp(iso) {
+  const d = new Date(iso), year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return `${d.getDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()]}${year} ${localStamp(iso).slice(11, 16)}`;
+}
 function localStamp(iso) {
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -1279,8 +1284,8 @@ function renderHome() {
         return h('div', { class: 'row sess' },
           h('div', { class: 'sesshead' },
             h('b', {}, s.spot),
-            h('small', {}, `${localStamp(s.start).slice(0, 16)} · ${s.observer}`),
-            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, s.pack.name) : null),
+            h('small', {}, `${shortStamp(s.start)} · ${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.observer}`),
+            h('small', {}, [`${s.events.length} ind`, `${spp} spp`, s.listType === 'custom' ? 'My list' : s.pack && s.pack.name].filter(Boolean).join(' · '))),
           // Top right corner, well away from Export, against mis-taps.
           h('button', { class: 'del', 'aria-label': `Delete session at ${s.spot}`, onclick: async () => {
             if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Export first if you want to keep it. Files already exported stay on your device.`, 'Delete session', true)) {
@@ -1288,13 +1293,10 @@ function renderHome() {
               db.sessions = db.sessions.filter(x => x.id !== s.id); save(); render();
             }
           } }, '✕'),
-          h('div', { class: 'sessfoot' },
-            h('div', {},
-              h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
-              notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
-            h('div', { class: 'acts' },
-              h('button', { onclick: () => openExport(s) }, icon('export'), ' Export'),
-              notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null)));
+          h('div', { class: 'acts' },
+            h('button', { onclick: () => openExport(s) }, icon('export'), ' Export'),
+            notes.length ? h('button', { onclick: () => openNotes(s) }, 'Notes') : null,
+            notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null));
       })
     : h('p', { class: 'note' }, 'No finished sessions yet.');
 
@@ -1334,7 +1336,7 @@ function renderHome() {
   const p = (...x) => h('p', {}, ...x);
   const link = url => h('a', { href: 'https://' + url, target: '_blank', rel: 'noopener' }, url);
   const section = (title, ...x) => h('details', { class: 'guide' }, h('summary', {}, title), ...x);
-  const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Using iSawIt? Tell us');
+  const tell = h('button', { class: 'guidebtn', onclick: openTell }, 'Tell us');
 
   const about = h('button', { class: 'guidebtn', onclick: openAbout }, 'About iSawIt');
 
@@ -1351,7 +1353,7 @@ function renderHome() {
   // First visit only: points at the Help button. People who already have sessions never see it.
   const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
     h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
-    h('div', {}, h('b', {}, 'iSawIt: See it. Tap it. Logged.'), h('p', {}, 'New here? Tap ', h('b', {}, 'Help'), ' for 3 quick steps.')),
+    h('div', {}, h('b', {}, 'Saw something? Log it in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' for user guide.')),
     h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
   if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
   const wiggle = welcome && Date.now() < wiggleUntil;
@@ -1376,7 +1378,7 @@ function renderHome() {
         done.length ? h('div', { class: 'allrow' },
           h('button', { class: 'link', onclick: () => openExport(null) }, 'Export all'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
-      tell, about, privacy,
+      h('div', { class: 'duo' }, tell, about), privacy,
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
 }
 
