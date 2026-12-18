@@ -1,6 +1,6 @@
 // Offline cache: serve from cache immediately, refresh in the background.
 // Bump CACHE when you change files so old caches are dropped.
-const CACHE = 'isawit-bci-v52';
+const CACHE = 'isawit-bci-v53';
 const SHELL = ['./', 'index.html', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'isawit-how-to-use.pdf', 'License.txt'];
 
 self.addEventListener('install', e => {

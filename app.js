@@ -894,9 +894,9 @@ const GUIDE = [
     { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
-    { ul: ['**Voice note:** after a tap, press the microphone, speak, press **■** to save.',
-      '**GPS:** every tap saves a GPS position with its accuracy. **Tip:** lock the phone between sightings to save battery.',
-      '**Download:** end a session, then find its data on the start screen. Save the locations (**CSV**) and the map file (**KML**) separately, or the complete session with audio (ZIP) using the **download arrow**. The map file opens in **Organic Maps**.',
+    { ul: ['**Log voice:** for each observation (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
+      '**GPS logging:** each observation (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
+      '**Download:** data is available on the start screen once the session ends. Save the locations (**CSV**) and the map file (**KML**) separately, or the complete session with audio (ZIP) using the **download arrow**. The map file opens in **Organic Maps**.',
       '**Export all sessions** combines only the CSV of all sessions.',
       '**Download regularly.** Clearing browser data erases everything.',
       'Data analytics: **iSawIt Studio** coming soon.'] }] }];
@@ -962,7 +962,7 @@ function openGuide() {
   const go = n => {
     at = Math.max(0, Math.min(GUIDE.length - 1, n));
     const c = GUIDE[at];
-    body.replaceChildren(h('h2', {}, `${at + 1}. ${c.title}`), ...c.blocks.flatMap(bl => [
+    body.replaceChildren(h('h2', {}, c.title), ...c.blocks.flatMap(bl => [
       bl.h ? h('h3', {}, bl.h) : null,
       bl.ol ? h('ol', {}, ...bl.ol.map(t => h('li', {}, ...markText(t)))) : null,
       bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean));
