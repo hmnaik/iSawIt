@@ -1180,7 +1180,7 @@ function renderHome() {
           h('div', {},
             h('b', {}, s.spot),
             h('small', {}, `${localStamp(s.start).slice(0, 16)} · ${s.observer}`),
-            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, `${s.pack.name} · ${s.listType === 'full' ? 'Full' : 'Quick'}`) : null,
+            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, s.pack.name) : null,
             h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
             notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
           h('div', { class: 'acts' },
