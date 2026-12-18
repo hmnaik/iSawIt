@@ -55,7 +55,8 @@ function h(tag, attrs, ...kids) {
 
 // The app's own pop-ups: the browser's alert/confirm/prompt put the site address on top.
 // notify = message, ask = question (true/false), askText = text entry (string, '' if cancelled).
-function dialogBox({ text, ok = 'OK', cancel, danger, input, alt }) {
+// check(value) returns null if the entry is fine, or { shown, fix }: the box stays open, shows "shown – Invalid entry." in red and puts fix in the field.
+function dialogBox({ text, ok = 'OK', cancel, danger, input, alt, note, check }) {
   const open = [...document.querySelectorAll('.ask')];
   // A second question (double tap) is dropped, and the same message is not stacked.
   if (cancel ? open.length : open.some(o => o.dataset.text === text)) return Promise.resolve(null);
@@ -63,13 +64,24 @@ function dialogBox({ text, ok = 'OK', cancel, danger, input, alt }) {
     const born = Date.now();
     const field = input ? h('input', { type: 'text', 'aria-label': text, autocomplete: 'off', enterkeyhint: 'done' }) : null;
     const close = value => { ov.remove(); done(value); };
+    let err = null;
     const submit = ev => {
       ev.preventDefault();
       if (cancel && Date.now() - born < 350) return;   // the second tap of a double tap must not confirm
+      if (field && check) {
+        const bad = check(field.value);
+        if (bad) {
+          if (!err) { err = h('p', { class: 'err', role: 'alert', style: 'color:var(--red);font-weight:700' }); field.before(err); }
+          err.textContent = `${bad.shown} – Invalid entry.`;
+          field.value = bad.fix;
+          field.focus();
+          return;
+        }
+      }
       close(field ? field.value : true);
     };
     const box = h('form', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': text, tabindex: '-1', onsubmit: submit },
-      h('p', {}, text), field,
+      h('p', {}, text), note ? h('p', { class: 'note' }, note) : null, field,
       h('button', { class: danger ? 'primary danger' : 'primary', type: 'submit' }, ok),
       alt ? h('button', { class: 'link del', type: 'button', onclick: () => { if (Date.now() - born >= 350) close('alt'); } }, alt) : null,
       cancel ? h('button', { class: 'link', type: 'button', onclick: () => close(null) }, 'Cancel') : null);
@@ -81,7 +93,7 @@ function dialogBox({ text, ok = 'OK', cancel, danger, input, alt }) {
 }
 const notify = text => dialogBox({ text });
 const ask = (text, ok, danger) => dialogBox({ text, ok, danger, cancel: true }).then(v => !!v);
-const askText = (text, ok) => dialogBox({ text, ok, input: true, cancel: true }).then(v => v || '');
+const askText = (text, ok, opts = {}) => dialogBox({ text, ok, input: true, cancel: true, ...opts }).then(v => v || '');
 const pad = n => String(n).padStart(2, '0');
 function localStamp(iso) {
   const d = new Date(iso);
@@ -1351,9 +1363,9 @@ function renderSession(s) {
     for (let i = s.events.length - 1; i >= 0 && idx.length < want; i--) if (isSighting(s.events[i], name)) idx.push(i);
     if (!idx.length) return;
     const k = idx.length, withNote = idx.filter(i => s.events[i].note).length;
-    const clamp = want > k ? `Only ${k} ${k === 1 ? 'is' : 'are'} counted, so ${k} will be removed.\n\n` : '';
-    const audio = withNote ? `\n${withNote} ${withNote === 1 ? 'has' : 'have'} a voice note. The audio is deleted too.` : '';
-    if (!await ask(`${clamp}Remove ${k} ${k === 1 ? 'sighting' : 'sightings'} of ${labelOf(it, mode)}?${audio}`, 'Remove', true)) return;
+    const all = k === countOf(name) ? 'all ' : '';
+    const audio = withNote ? `\n\n${withNote} voice note${withNote === 1 ? '' : 's'} will be deleted.` : '';
+    if (!await ask(`Remove ${all}${k} ${k === 1 ? 'sighting' : 'sightings'} of ${labelOf(it, mode)}?${audio}`, 'Remove', true)) return;
     for (const i of idx) {
       const e = s.events[i];
       if (e.note) deleteClips([obsId(s, e)]);
@@ -1364,12 +1376,16 @@ function renderSession(s) {
   };
   const removeAsk = async it => {
     const have = countOf(it.n);
-    if (!have) { notify('Nothing to remove here.'); return; }
-    const v = (await askText(`Remove how many? ${have} counted. The newest are removed first.`, 'Remove')).trim();
+    const v = (await askText('Remove extra counts?', 'Remove', {
+      note: `Current count: ${have}. Newest entries are removed first.`,
+      check: t => {
+        const txt = t.trim(), n = Number(txt);
+        if (/^\d+$/.test(txt) && n >= 1 && n <= have) return null;
+        if (/^\d+$/.test(txt) && n > have) return { shown: txt, fix: String(have) };
+        return { shown: txt || 'Blank', fix: '' };
+      } })).trim();
     if (!v) return;
-    const n = Number(v);
-    if (!Number.isInteger(n) || n < 1) { notify('Enter a whole number, 1 or more.'); return; }
-    await removeSightings(it, n);
+    await removeSightings(it, Number(v));
   };
 
   // Group size: the typed number is the whole group, and the tap just made counts as its first member.
