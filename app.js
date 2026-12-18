@@ -898,7 +898,8 @@ const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
     { ol: ['Enter your **name**.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
-      'Tap **Start session** and wait for a position (for example **GPS ±6 m**). Tap a species for each animal you see. For a group, press **×N** in the bar and type how many. **−** undoes a count; press and hold **−** to remove several. Tap **End** when you are done.'] },
+      'Tap **Start session** and wait for a GPS fix (for example **GPS ±6 m**).'] },
+    { p: '**Logging tip:** Tap a species name to log observations. Press the **microphone** to leave a voice note. Press **×N** to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -987,6 +988,7 @@ function openGuide() {
     const c = GUIDE[at];
     body.replaceChildren(h('h2', {}, c.title), ...c.blocks.flatMap(bl => [
       bl.h ? h('h3', {}, bl.h) : null,
+      bl.p ? h('p', {}, ...markText(bl.p)) : null,
       bl.ol ? h('ol', {}, ...bl.ol.map(t => h('li', {}, ...markText(t)))) : null,
       bl.ul ? h('ul', {}, ...bl.ul.map(t => h('li', {}, ...markText(t)))) : null]).filter(Boolean));
     body.scrollTop = 0;
