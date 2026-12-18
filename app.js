@@ -1161,6 +1161,8 @@ function renderHome() {
     const existingIds = new Set(db.sessions.map(x => x.id));
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
       lat: null, lng: null, start: new Date().toISOString(), end: null, events: [] };
+    // Which location list the session used (id and name at the start, so it stays right if the location is removed later).
+    if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'Barro Colorado Island' : (packInfo() || {}).name || '' };
     db.sessions.push(s);
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     save();
@@ -1178,6 +1180,7 @@ function renderHome() {
           h('div', {},
             h('b', {}, s.spot),
             h('small', {}, `${localStamp(s.start).slice(0, 16)} · ${s.observer}`),
+            s.listType === 'custom' ? h('small', {}, 'My list') : s.pack && s.pack.name ? h('small', {}, `${s.pack.name} · ${s.listType === 'full' ? 'Full' : 'Quick'}`) : null,
             h('small', {}, `${s.events.length} ind · ${spp} spp · ${fmtDur(new Date(s.end) - new Date(s.start))}`),
             notes.length ? h('small', {}, `${notes.length} note${notes.length === 1 ? '' : 's'} · ${fmtSize(notes.reduce((n, e) => n + e.note.b, 0))}`) : null),
           h('div', { class: 'acts' },
@@ -1528,7 +1531,11 @@ function renderSession(s) {
 
   const end = async () => {
     if (saving) await noteSaved();
-    if (!await ask(`End session at ${s.spot}?\n${s.events.length} individual${s.events.length === 1 ? '' : 's'} recorded`, 'End session')) return;
+    if (!s.events.length) {   // nothing recorded: a walk with no sightings can still be worth keeping (it shows the effort), so ask
+      const how = await dialogBox({ text: `No individuals recorded at ${s.spot}.\n\nIf you save the session, it keeps its start and stop times, so it shows that you looked.`, ok: 'Save session', alt: 'Discard session', cancel: true });
+      if (!how) return;
+      if (how === 'alt') { db.sessions = db.sessions.filter(x => x.id !== s.id); db.active = null; view.edit = ''; save(); render(); return; }
+    } else if (!await ask(`End session at ${s.spot}?\n${s.events.length} individual${s.events.length === 1 ? '' : 's'} recorded`, 'End session')) return;
     s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; view.sessOpen = true; save(); render();
   };
 
