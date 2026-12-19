@@ -977,7 +977,7 @@ const GUIDE = [
       '**My list** is your own list, for animals you cannot name yet, for example "red monkey 1". **Download template** helps with batch import.',
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
-    { ul: ['**+ Add species** during a session. **Search**, **Observed only** and tabs help you find species.',
+    { ul: ['**+ Add species** during a session. **Search**, **Observed** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
     { ul: ['**Voice notes:** for each sighting (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
@@ -1732,7 +1732,7 @@ function renderSession(s) {
         h('button', { class: 'end', onclick: end }, 'End')),
       h('div', { class: 'tools' }, search,
         view.edit ? null : h('button', { class: 'plus', 'aria-label': 'Add species', title: 'Add species', onclick: addSpecies }, '+'),
-        h('label', { class: 'chk' }, seen, 'Observed only')),
+        h('label', { class: 'chk' }, seen, 'Observed')),
       tabs),
     list,
     editBar,

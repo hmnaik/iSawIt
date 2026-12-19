@@ -56,7 +56,7 @@ There are two separate lists on the start screen.
 - **Several at once:** after a tap, the bar shows **×N**. Press it and type how many are in the group; the tap you just made counts as one of them, and the app adds the rest. The button then hides for that sighting, so tap the species again for more.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Remove several:** press and hold **−** (about half a second), type how many, and confirm once. The newest sightings of that species are removed first. Typing more than the count shows "Invalid entry" in red and changes the number to the count. The confirmation says how many voice notes will be deleted.
-- **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Observed only** to show just the species you have recorded in this session.
+- **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Observed** to show just the species you have recorded in this session.
 - **Switch to Latin names** / **Switch to common names** at the bottom of the list changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 
