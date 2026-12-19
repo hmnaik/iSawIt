@@ -1,7 +1,8 @@
 // Offline cache: serve from cache immediately, refresh in the background.
 // Bump CACHE when you change files so old caches are dropped.
-const CACHE = 'isawit-bci-v89';
-const SHELL = ['./', 'index.html', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'isawit-how-to-use.pdf', 'License.txt'];
+const CACHE = 'isawit-bci-v90';
+// 'index.html' is left out on purpose: some hosts redirect it to './', and a cached redirect cannot open a page.
+const SHELL = ['./', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'isawit-how-to-use.pdf', 'License.txt'];
 
 self.addEventListener('install', e => {
   // 'reload' skips the browser's own cache, which may still hold an old copy: new code with old styles breaks the layout.
@@ -26,9 +27,9 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
       const net = fetch(req, { cache: 'no-cache' }).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
         return res;
-      }).catch(() => hit || caches.match('index.html'));
+      }).catch(() => hit || caches.match('./'));
       return hit || net;
     }));
 });

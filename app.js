@@ -1021,7 +1021,7 @@ function openAbout() {
       h('div', { class: 'dlghead' }, h('h2', {}, 'About iSawIt'), h('button', { class: 'link', onclick: close }, 'Close')),
       h('p', {}, 'Made for recording wildlife sightings in the field. Saves species name, GPS, timestamp and an optional voice note. Works fully offline after the first open.'),
       h('p', {}, 'Made by Dr. Hemal Naik (', a('https://www.hemalnaik.com', 'www.hemalnaik.com', true), '). Test version: check your data and export it after every session.'),
-      h('p', {}, 'Free for non-commercial use, such as research, study and personal use. Commercial use needs a licence.'),
+      h('p', {}, 'Free for noncommercial use, including research, education, conservation and personal use. Commercial use needs a licence.'),
       h('p', {}, 'Feature requests and problems: ', a('mailto:' + mail, mail)),
       h('p', { class: 'small' }, 'Licence terms: ', a('License.txt', 'PolyForm Noncommercial 1.0.0', true))));
   document.body.append(ov);
