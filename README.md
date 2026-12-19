@@ -164,9 +164,9 @@ Tap **Write us!** on the start screen, tick what applies (using it, contributing
 ## For maintainers
 
 ### Taxa and data sources
-Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded.
+Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded. Bats listed in the mammal checklist are moved to the Bats group when the lists are built.
 
-Known data issues (see `CLAUDE.md`): the Mammals CSV contains bats (duplicating the Bats tab), the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
+Known data issues (see `CLAUDE.md`): the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
 
 ### Spots
 There are no default spots. Users add their own with **+ Add spot** in the app (they are remembered on the device). `build_config.py` has a `SPOTS` list (empty) if you want to ship a preset list.

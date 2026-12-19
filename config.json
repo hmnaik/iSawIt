@@ -52,6 +52,10 @@
     "c": "Thomas's Shaggy Bat"
    },
    {
+    "n": "Centurio senex",
+    "c": "Wrinkle-faced Bat"
+   },
+   {
     "n": "Cormura brevirostris",
     "c": "Chestnut Sac-winged Bat"
    },
@@ -96,6 +100,10 @@
     "c": "Little Big-eared Bat"
    },
    {
+    "n": "Micronycteris microtis",
+    "c": "Common Big-eared Bat"
+   },
+   {
     "n": "Micronycteris schmidtorum",
     "c": "Schmidt's Big-eared Bat"
    },
@@ -118,6 +126,10 @@
    {
     "n": "Noctilio leporinus",
     "c": "Greater Bulldog Bat"
+   },
+   {
+    "n": "Phyllostomus discolor",
+    "c": "Pale Spear-nosed Bat"
    },
    {
     "n": "Platyrrhinus helleri",
@@ -391,32 +403,12 @@
     "c": "mantled howler"
    },
    {
-    "n": "Ametrida centurio",
-    "c": "Little White-shouldered Bat"
-   },
-   {
     "n": "Aotus griseimembra",
     "c": "Gray-legged Night Monkey"
    },
    {
     "n": "Aotus trivirgatus",
     "c": "Northern Night Monkey"
-   },
-   {
-    "n": "Artibeus jamaicensis",
-    "c": "Jamaican Fruit-eating Bat"
-   },
-   {
-    "n": "Artibeus lituratus",
-    "c": "Great Fruit-eating Bat"
-   },
-   {
-    "n": "Artibeus phaeotis",
-    "c": "Pygmy Fruit-eating Bat"
-   },
-   {
-    "n": "Artibeus watsoni",
-    "c": "Thomas's Fruit-eating Bat"
    },
    {
     "n": "Ateles fusciceps",
@@ -439,32 +431,12 @@
     "c": "Central American Wooly Opossum"
    },
    {
-    "n": "Carollia brevicauda",
-    "c": "Silky Short-tailed Bat"
-   },
-   {
-    "n": "Carollia castanea",
-    "c": "Chestnut Short-tailed Bat"
-   },
-   {
-    "n": "Carollia perspicillata",
-    "c": "Seba’s Short-tailed Bat"
-   },
-   {
     "n": "Cebus capucinus",
     "c": "Ring Tailed Monkey"
    },
    {
     "n": "Cebus imitator",
     "c": "Panamanian white-faced capuchin"
-   },
-   {
-    "n": "Centronycteris centralis",
-    "c": "Thomas's Shaggy Bat"
-   },
-   {
-    "n": "Centurio senex",
-    "c": "Wrinkle-faced Bat"
    },
    {
     "n": "Chironectes minimus",
@@ -483,10 +455,6 @@
     "c": "Andean porcupine"
    },
    {
-    "n": "Cormura brevirostris",
-    "c": "Chestnut Sac-winged Bat"
-   },
-   {
     "n": "Cuniculus paca",
     "c": "Lowland Paca"
    },
@@ -503,20 +471,8 @@
     "c": "Nine Banded Armadillo"
    },
    {
-    "n": "Desmodus rotundus",
-    "c": "Common Vampire Bat"
-   },
-   {
     "n": "Didelphis marsupialis",
     "c": "Common Opossum"
-   },
-   {
-    "n": "Enchisthenes hartii",
-    "c": "Velvety Fruit-eating Bat"
-   },
-   {
-    "n": "Glossophaga soricina",
-    "c": "Pallas’s Long-tongued Bat"
    },
    {
     "n": "Herpailurus yaguarundi",
@@ -527,64 +483,12 @@
     "c": "Lesser capybara"
    },
    {
-    "n": "Lampronycteris brachyotis",
-    "c": "Orange-throated Bat"
-   },
-   {
     "n": "Leopardus pardalis",
     "c": "Ocelot"
    },
    {
-    "n": "Lonchophylla robusta",
-    "c": "Orange Nectar Bat"
-   },
-   {
-    "n": "Lophostoma brasiliense",
-    "c": "Pygmy Round-eared Bat"
-   },
-   {
-    "n": "Lophostoma silvicolum",
-    "c": "White-throated Round-eared Bat"
-   },
-   {
-    "n": "Macrophyllum macrophyllum",
-    "c": "Long-legged Bat"
-   },
-   {
     "n": "Mazama temama",
     "c": "Central American Red Brocket"
-   },
-   {
-    "n": "Micronycteris hirsuta",
-    "c": "Hairy Big-eared Bat"
-   },
-   {
-    "n": "Micronycteris megalotis",
-    "c": "Little Big-eared Bat"
-   },
-   {
-    "n": "Micronycteris microtis",
-    "c": "Common Big-eared Bat"
-   },
-   {
-    "n": "Micronycteris schmidtorum",
-    "c": "Schmidt's Big-eared Bat"
-   },
-   {
-    "n": "Molossus coibensis",
-    "c": "Coiban Mastiff Bat"
-   },
-   {
-    "n": "Molossus molossus",
-    "c": "Little Mastiff Bat"
-   },
-   {
-    "n": "Myotis albescens",
-    "c": "Silver-haired Myotis"
-   },
-   {
-    "n": "Myotis nigricans",
-    "c": "Black Myotis"
    },
    {
     "n": "Nasua narica",
@@ -595,24 +499,12 @@
     "c": "South American Coati"
    },
    {
-    "n": "Noctilio leporinus",
-    "c": "Greater Bulldog Bat"
-   },
-   {
     "n": "Odocoileus virginianus",
     "c": "White-tailed Deer"
    },
    {
     "n": "Pecari tajacu",
     "c": "Collared Peccary"
-   },
-   {
-    "n": "Phyllostomus discolor",
-    "c": "Pale Spear-nosed Bat"
-   },
-   {
-    "n": "Platyrrhinus helleri",
-    "c": "Heller's Broad-nosed Bat"
    },
    {
     "n": "Potos flavus",
@@ -623,28 +515,12 @@
     "c": "Black Rat"
    },
    {
-    "n": "Rhogeessa tumida",
-    "c": "Central American Yellow Bat"
-   },
-   {
-    "n": "Rhynchonycteris naso",
-    "c": "Proboscis Bat"
-   },
-   {
-    "n": "Saccopteryx bilineata",
-    "c": "Greater White-lined Bat"
-   },
-   {
     "n": "Saguinus geoffroyi",
     "c": "Geoffroy's Tamarin"
    },
    {
     "n": "Sciurus granatensis",
     "c": "Red-tailed Squirrel"
-   },
-   {
-    "n": "Sturnira luisi",
-    "c": "Yellow-shouldered Bat"
    },
    {
     "n": "Tamandua mexicana",
@@ -661,58 +537,6 @@
    {
     "n": "Tayassu pecari",
     "c": "White-lipped Peccary"
-   },
-   {
-    "n": "Thyroptera tricolor",
-    "c": "Spix's Disk-winged Bat"
-   },
-   {
-    "n": "Tonatia saurophila",
-    "c": "Stripe-headed Round-eared Bat"
-   },
-   {
-    "n": "Tonatia silvicola",
-    "c": "D'orbigny's Round-eared Bat"
-   },
-   {
-    "n": "Trachops cirrhosus",
-    "c": "Fringed-lipped Bat"
-   },
-   {
-    "n": "Trinycteris nicefori",
-    "c": "Niceforo's Big-eared Bat"
-   },
-   {
-    "n": "Uroderma bilobatum",
-    "c": "Common Tent-making Bat"
-   },
-   {
-    "n": "Uroderma convexum",
-    "c": "Pacific Tent-making Bat"
-   },
-   {
-    "n": "Uroderma magnirostrum",
-    "c": "Brown Tent-making Bat"
-   },
-   {
-    "n": "Vampyressa nymphaea",
-    "c": "Striped Yellow-eared Bat"
-   },
-   {
-    "n": "Vampyressa pusilla",
-    "c": "Southern Little Yellow-eared Bat"
-   },
-   {
-    "n": "Vampyressa thyone",
-    "c": "Northern Little Yellow-eared Bat"
-   },
-   {
-    "n": "Vampyrodes caraccioli",
-    "c": "Great Stripe-faced Bat"
-   },
-   {
-    "n": "Vampyrum spectrum",
-    "c": "Great False Vampire Bat"
    }
   ],
   "Insects": [

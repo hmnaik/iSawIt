@@ -6,6 +6,8 @@ Static PWA (index.html, app.js, sw.js, manifest.json) for logging BCI (Panama) s
 - Bump `CACHE` in sw.js when data/code changes.
 
 ## Status (2026-12-10)
+Bats listed in a mammal CSV are moved to Bats by `load_groups` in build_config.py (2026-12-19, `bci` pack version 2; phones that already have it get it via Locations -> Update).
+Testers are using the app: change only what is needed (bugs, agreed items); no new features without discussing their value first.
 Phone test 2026-12-14: everything the user checked worked. Browser-tested online and offline (still no node here; headless Chrome can be used to check that the page renders).
 Features: BCI data, Common/Latin name option, Insects Quick = 50 test, 3rd list type `custom` (store `db.myList`, separate from `db.custom` used by Quick/Full "add species"), hiding species (`db.hidden[listType][taxon]`, only when session count is 0) with "N hidden" indicator and "Restore all", in-app "How to use" guide on the start screen (`guide` in `renderHome`). Reordering deliberately dropped. Custom list Import/Export (2026-12-11, implemented; parser tested in headless Chrome): `parseListText`, `openImportDialog`, `exportMyList` in app.js.
 Offline: `sw.js` caches the shell per file; `icon-192.png`/`icon-512.png` were generated from `icon.svg` (a missing file used to abort SW install). Keep every file listed in `SHELL` present.
@@ -27,7 +29,6 @@ Export card (2026-12-18, merged into main, user pushes; used on the user's phone
 Start screen bottom (2026-12-18, merged with the export card): three pill buttons **Write us!** (`openTell`, card title still "Using iSawIt? Tell us"), **About** (`openAbout`), **Privacy** (`openPrivacy`, the former folded "Privacy & data" section, text unchanged). First-visit card: "Exploring wildlife? / Log sightings in one tap with iSawIt. / First time? Tap Help for user guide."
 Open items:
 - Real insect Quick list (currently first 50 = all Achilidae).
-- Mammals CSV contains bats (duplicates Bats tab) -> consider filtering.
 - Birds CSV has a beetle (*Ceraspis squamulifera*) and Nasua nasua (BCI has N. narica) -> check source.
 - Generic app (2026-12-12): name is plain "iSawIt"; no default spots (`SPOTS = []`); Panama/BCI data kept as example. Groups (tabs) are generic: `FILES`, `EXTRA_GROUPS` (more names a user can add to) and `QUICK_LIMIT` in build_config.py. config.json `allGroups` = `FILES` + `EXTRA_GROUPS`: every group can always be added, whatever location is chosen (fixed 2026-12-18; a location must never restrict this). **Add species** shows the group menu in every list. Custom shows only groups that hold species, and app.js reads group names from config via `groupNames()` (import, export, template, guide text). README has a "Make your own version" section.
 - If changes aren't visible: service worker cache (stale-while-revalidate, so reload twice); bump CACHE in sw.js, hard refresh / unregister SW.
