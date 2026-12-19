@@ -978,7 +978,7 @@ const GUIDE = [
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Observed** and tabs help you find species.',
-      '**Edit list** (floating button): **Hide**, **Delete**, **Rename** and **Common names / Latin names**. Delete and Rename only for species you added.'] }] },
+      '**Edit list** (floating button): **+ Add species**, **Hide**, **Delete**, **Rename** and **Common names / Latin names**. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
     { ul: ['**Voice notes:** for each sighting (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
       '**GPS logging:** each sighting (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
@@ -1670,8 +1670,6 @@ function renderSession(s) {
   };
   const setEdit = to => {
     view.edit = to; view.picked = [];
-    // Delete and Rename list only the user's own species: open a group that has some.
-    if ((to === 'delete' || to === 'rename') && !anyOwn(view.taxon)) view.taxon = taxa.find(anyOwn) || view.taxon;
     if (to) { view.q = ''; view.seenOnly = false; }
     render();
     if (to) window.scrollTo(0, 0);
@@ -1726,15 +1724,16 @@ function renderSession(s) {
     if (document.querySelector('.editmenu')) return;
     const close = () => ov.remove();
     const pick = fn => () => { close(); fn(); };
-    const n = hiddenTotal(), own = taxa.some(anyOwn);
+    const n = hiddenTotal(), mine = anyOwn(view.taxon);
     const above = fab.classList.contains('raised') ? 164 : 84;   // just above the Edit list button
     const names = (label, on) => h('button', { class: on ? 'on' : '', 'aria-pressed': String(on), onclick: on ? close : pick(switchNames) }, label);
     const ov = h('div', { class: 'menuveil', onclick: e => { if (e.target === ov) close(); } },
       h('div', { class: 'editmenu', role: 'dialog', 'aria-label': `Edit list: ${view.taxon}`, style: `bottom:calc(${above}px + env(safe-area-inset-bottom))` },
         h('small', {}, view.taxon),
+        h('button', { onclick: pick(addSpecies) }, '+ Add species'),
         h('button', { onclick: pick(() => setEdit('hide')) }, n ? `Hide · ${n} hidden` : 'Hide'),
-        own ? h('button', { onclick: pick(() => setEdit('delete')) }, 'Delete') : null,
-        own ? h('button', { onclick: pick(() => setEdit('rename')) }, 'Rename') : null,
+        h('button', { disabled: !mine, onclick: pick(() => setEdit('delete')) }, 'Delete'),
+        h('button', { disabled: !mine, onclick: pick(() => setEdit('rename')) }, 'Rename'),
         h('div', { class: 'seg' }, names('Common names', mode === 'common'), names('Latin names', mode === 'latin'))));
     document.body.append(ov);
   }

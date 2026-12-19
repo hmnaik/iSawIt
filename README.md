@@ -101,13 +101,13 @@ Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT fi
 - **Export** (with **My list** selected) downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
 
 ### Hide, Delete and Rename
-These options are in the **Edit list** menu: the floating button at the bottom right of every list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
+These options are in the **Edit list** menu: the floating button at the bottom right of every list. **+ Add species** is there too. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
 - **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and My list.
 - **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records. **Delete all** (shown while nothing is selected) removes every species you added in the open tab only, after one confirmation; species with records in the current session are kept. Built-in species are never removed.
 - **Rename:** tap a species, correct its names and tap **Save**. The sightings of the current session get the new name too. Past sessions keep the old name.
 
 Good to know:
-- Delete and Rename work on every species in My list. In Quick and Full they work only on species you added yourself, and appear only if there are any. Built-in species can only be hidden.
+- Delete and Rename work on every species in My list. In Quick and Full they work only on species you added yourself, and are greyed out in a group that has none. Built-in species can only be hidden.
 - A species already observed in the current session cannot be hidden or deleted. Undo its records with **−** first.
 - Adding a hidden species again makes it visible.
 
