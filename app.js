@@ -1530,12 +1530,13 @@ function renderSession(s) {
     save(); setEdit('');
   };
   const deleteAllOwn = async () => {
-    const own = taxa.flatMap(tx => (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n })));
+    const tx = view.taxon;   // only the open tab: the other groups are never touched
+    const own = (data[tx] || []).filter(it => isOwn(tx, it.n)).map(it => ({ tx, n: it.n }));
     if (!own.length) return;
     // As with a single Delete, a species with records in this session stays.
     const all = own.filter(p => !s.events.some(e => isSighting(e, p.n, p.tx))), kept = own.length - all.length;
-    if (!all.length) return notify('Nothing to delete: all these species have records in this session. Tap Cancel, then − to remove their records.');
-    if (!await ask(`Delete ${kept ? '' : 'all '}${all.length} species of ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, kept ? `Delete ${all.length}` : 'Delete all', true)) return;
+    if (!all.length) return notify(`Nothing to delete: all your species in ${tx} have records in this session. Tap Cancel, then − to remove their records.`);
+    if (!await ask(`Delete ${kept || all.length === 1 ? '' : 'all '}${all.length} species in ${tx} from ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, kept ? `Delete ${all.length}` : `Delete all ${tx}`, true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1694,7 +1695,7 @@ function renderSession(s) {
       h('small', {}, text),
       view.edit === 'hide' && n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
       view.edit === 'delete' && p ? h('button', { class: 'link danger', onclick: deletePicked }, `Delete ${p}`) : null,
-      view.edit === 'delete' && !p ? h('button', { class: 'link danger', onclick: deleteAllOwn }, 'Delete all') : null,
+      view.edit === 'delete' && !p && anyOwn(view.taxon) ? h('button', { class: 'link danger', onclick: deleteAllOwn }, `Delete all ${view.taxon}`) : null,
       h('button', { class: 'link', onclick: () => setEdit('') }, view.edit === 'delete' ? 'Cancel' : 'Done')].filter(Boolean));
   };
 
