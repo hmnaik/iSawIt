@@ -24,7 +24,8 @@
    "bytes": 31689,
    "groups": {
     "Birds": 560
-   }
+   },
+   "source": "GBIF"
   },
   {
    "id": "india-birds",
@@ -35,7 +36,8 @@
    "bytes": 70655,
    "groups": {
     "Birds": 1307
-   }
+   },
+   "source": "GBIF"
   },
   {
    "id": "uk-birds",
@@ -46,7 +48,8 @@
    "bytes": 32082,
    "groups": {
     "Birds": 607
-   }
+   },
+   "source": "GBIF"
   },
   {
    "id": "germany-birds",
@@ -57,7 +60,8 @@
    "bytes": 29089,
    "groups": {
     "Birds": 549
-   }
+   },
+   "source": "GBIF"
   },
   {
    "id": "italy-birds",
@@ -68,7 +72,8 @@
    "bytes": 26638,
    "groups": {
     "Birds": 495
-   }
+   },
+   "source": "GBIF"
   }
  ]
 }

@@ -168,7 +168,7 @@ async function downloadPack(entry, activate = true) {
   const p = await r.json();
   if (!p || p.schema !== 1 || p.id !== entry.id || !p.groups) throw new Error('format');
   await packStore('readwrite', st => st.put(p));
-  db.packs.have[p.id] = { name: p.name, country: entry.country || '', version: p.version, bytes: entry.bytes || 0 };
+  db.packs.have[p.id] = { name: p.name, country: entry.country || '', version: p.version, bytes: entry.bytes || 0, source: entry.source || '' };
   if (activate) { db.packs.active = p.id; applyPack(p); }
   save();
 }
@@ -1112,7 +1112,7 @@ function openPlaces(onClose) {
   const rows = () => {
     const have = db.packs.have, byId = new Map();
     for (const p of index || []) byId.set(p.id, { ...p });
-    for (const [id, p] of Object.entries(have)) byId.set(id, { id, name: p.name, country: p.country, bytes: p.bytes, ...(byId.get(id) || {}) });
+    for (const [id, p] of Object.entries(have)) byId.set(id, { id, name: p.name, country: p.country, bytes: p.bytes, source: p.source, ...(byId.get(id) || {}) });
     const all = [...byId.values()];
     const countries = [...new Set(all.map(p => p.country || 'Other'))].sort((a, b) => a.localeCompare(b));
     return countries.map(c => ({ c, list: all.filter(p => (p.country || 'Other') === c).sort((a, b) => a.name.localeCompare(b.name)) }));
@@ -1137,7 +1137,7 @@ function openPlaces(onClose) {
         }, 'link del')];
     return h('div', { class: 'row place' },
       h('div', {}, h('b', {}, p.name),
-        h('small', {}, [mine ? 'On this phone' : 'Not on this phone', p.bytes ? fmtSize(p.bytes) : '', newer ? 'Update available' : ''].filter(Boolean).join(' · '))),
+        h('small', {}, [mine ? 'On this phone' : 'Not on this phone', p.bytes ? fmtSize(p.bytes) : '', newer ? 'Update available' : '', p.source ? `Source: ${p.source}` : ''].filter(Boolean).join(' · '))),
       h('div', { class: 'acts' }, ...buttons.filter(Boolean)));
   };
   function draw() {

@@ -161,12 +161,14 @@ Tap **Write us!** on the start screen, tick what applies (using it, contributing
 
 ---
 
+## Data credits
+
+The bird lists for India, the United Kingdom, Germany, Italy and Kaziranga National Park are built from species occurrence records from [GBIF.org](https://www.gbif.org) (human observations, 2016–2025; accessed December 2026), which include datasets licensed CC0, CC BY and CC BY-NC. English names are from [iNaturalist](https://www.inaturalist.org) and GBIF. They are not checked checklists: expect rare strays and some errors. Quick is the 50 most recorded birds. `fetch_birds.py` writes these CSVs.
+
 ## For maintainers
 
 ### Taxa and data sources
-**Species lists.** The bird lists for India, the United Kingdom, Germany, Italy and Kaziranga National Park are built from species occurrence records from [GBIF.org](https://www.gbif.org) (human observations, 2016–2025; accessed December 2026), which include datasets licensed CC0, CC BY and CC BY-NC. English names are from [iNaturalist](https://www.inaturalist.org) and GBIF. They are not checked checklists: expect rare strays and some errors. Quick is the 50 most recorded birds. `fetch_birds.py` writes these CSVs.
-
-**BCI.** Bats, Birds, Mammals and Insects. The BCI lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded. Bats listed in the mammal checklist are moved to the Bats group when the lists are built.
+Bats, Birds, Mammals and Insects. The BCI lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded. Bats listed in the mammal checklist are moved to the Bats group when the lists are built.
 
 Known data issues (see `CLAUDE.md`): the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
 

@@ -75,19 +75,19 @@ print({k: len(v) for k, v in data.items()})
 # packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
 # Each pack: files = {group: CSV pattern}. Quick = the species marked in the CSV's Quick column; without marks, the first N species
 # if quick_limit = {group: N} names the group, else Quick = Full. The bird CSVs of the country packs come from fetch_birds.py.
-# Credit for them is in README "Species lists".
+# Credit for them is in README "Data credits".
 PACKS = [
     {"id": "bci", "name": "STRI Panama (BCI)", "country": "Panama", "version": 2, "files": FILES, "quick_limit": QUICK_LIMIT},
     # "kaziranga-test" keeps its id: phones that have the pack know it by that.
-    {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds", "country": "India", "version": 3,
+    {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds", "country": "India", "version": 3, "source": "GBIF",
      "files": {"Birds": "kaziranga_birds_test.csv"}, "quick_limit": {}},
-    {"id": "india-birds", "name": "India · Birds", "country": "India", "version": 1,
+    {"id": "india-birds", "name": "India · Birds", "country": "India", "version": 1, "source": "GBIF",
      "files": {"Birds": "india_birds.csv"}, "quick_limit": {}},
-    {"id": "uk-birds", "name": "United Kingdom · Birds", "country": "United Kingdom", "version": 1,
+    {"id": "uk-birds", "name": "United Kingdom · Birds", "country": "United Kingdom", "version": 1, "source": "GBIF",
      "files": {"Birds": "uk_birds.csv"}, "quick_limit": {}},
-    {"id": "germany-birds", "name": "Germany · Birds", "country": "Germany", "version": 1,
+    {"id": "germany-birds", "name": "Germany · Birds", "country": "Germany", "version": 1, "source": "GBIF",
      "files": {"Birds": "germany_birds.csv"}, "quick_limit": {}},
-    {"id": "italy-birds", "name": "Italy · Birds", "country": "Italy", "version": 1,
+    {"id": "italy-birds", "name": "Italy · Birds", "country": "Italy", "version": 1, "source": "GBIF",
      "files": {"Birds": "italy_birds.csv"}, "quick_limit": {}},
 ]
 os.makedirs("packs", exist_ok=True)
@@ -105,6 +105,8 @@ for p in PACKS:
         json.dump(pack, f, ensure_ascii=False, separators=(",", ":"))
     index.append({"id": p["id"], "name": p["name"], "country": p["country"], "version": p["version"], "file": path, "bytes": os.path.getsize(path),
                   "groups": {tx: len(g["full"]) for tx, g in groups.items()}})
+    if p.get("source"):   # shown in the Locations list; credit is in README "Data credits"
+        index[-1]["source"] = p["source"]
 with open("packs/index.json", "w", encoding="utf-8") as f:
     json.dump({"schema": 1, "packs": index}, f, ensure_ascii=False, indent=1)
 print("packs:", [(i["id"], i["bytes"]) for i in index])
