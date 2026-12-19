@@ -80,7 +80,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 **Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you export them. They are not encrypted, and a recording may include other people's voices.
 
 ### Adding a species that isn't listed
-Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list.
+Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you switch to Latin names. It is then upright instead of *italic*, so you can see what is missing.
@@ -94,7 +94,7 @@ Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom s
 Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
 - One species per line: taxon, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
 - A file must start with the header `taxon,common name,latin name`; without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
-- Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+- Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation, singular or plural; the header may say `group` instead of `taxon`; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
 - A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.

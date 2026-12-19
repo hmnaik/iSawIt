@@ -426,7 +426,9 @@ function parseDelimited(text) {
 
 // A file needs the header row: it tells which column is which, so lists in the older column order still import correctly.
 // Text typed or pasted into the box may leave it out; the columns are then in the order of LIST_HEADER.
-const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' '));
+const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' ').replace(/^group$/, 'taxon'));   // "group" is accepted too
+// "Bat" means Bats, "Butterfly" means Butterflies.
+const singular = x => x.toLowerCase().replace(/ies$/, 'y').replace(/(sh)es$/, '$1').replace(/s$/, '');
 const isHeader = r => !!r && headerCells(r).includes('taxon');
 // Validates everything first. Returns { error } or { items: [{tx, c, l}] }.
 function parseListText(text, isFile) {
@@ -440,8 +442,8 @@ function parseListText(text, isFile) {
   const items = [];
   for (const r of rows) {
     const t = r.cells[ct] || '', c = r.cells[cc] || '', l = r.cells[cl] || '';
-    const tx = allowedGroups().find(x => sameText(x, t));
-    if (!tx) return { error: `Line ${r.line}: taxon "${t}" must be one of ${allowedGroups().join(', ')}. Nothing was imported.` };
+    const tx = allowedGroups().find(x => singular(x) === singular(t));
+    if (!tx) return { error: `Line ${r.line}: group "${t}" must be one of ${allowedGroups().join(', ')}. Nothing was imported.` };
     if (!c && !l) return { error: `Line ${r.line}: a common name or a Latin name is needed. Nothing was imported.` };
     items.push({ tx, c, l: sameText(c, l) ? '' : l });
   }
@@ -490,11 +492,11 @@ function exportPlaceList() {
 function openImportDialog(onDone, target = 'custom') {
   const g = allowedGroups();
   if (!g.length) return notify('This version has no species groups.');
-  const ta = h('textarea', { rows: Math.min(g.length + 1, 10), placeholder: [LIST_HEADER.split(','), ...allowedGroups().map(x => [x, ...exampleOf(x)])].map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
+  const ta = h('textarea', { rows: Math.min(g.length, 10), placeholder: g.map(x => [x, ...exampleOf(x)]).map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
   const msg = h('p', { class: 'note', role: 'status' });
   const say = (text, err) => { msg.className = err ? 'note err' : 'note'; msg.textContent = text; };
   const close = () => ov.remove();
-  const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
+  const file = h('input', { type: 'file', 'aria-label': 'Import from a file', accept: '.csv,.txt,text/csv,text/plain', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
     let text;
     try { text = await f.text(); } catch (err) { return say('Could not read that file.', true); }
@@ -515,15 +517,15 @@ function openImportDialog(onDone, target = 'custom') {
     h('div', { class: 'dialog' },
       h('h2', {}, target === 'place' ? `Import to ${placeName()}` : 'Import my list'),
       target === 'place' ? h('p', { class: 'note' }, 'Adds species to this location only. Species already in its built-in list are skipped.') : null,
-      h('label', {}, 'From a file', file),
-      h('p', { class: 'note' }, 'The first line of the file must be ', h('b', {}, LIST_HEADER), '. The template shows how.'),
-      h('label', {}, 'Or type or paste in the field below', ta),
-      h('p', { class: 'note' }, 'Latin name only: use two commas, as in ', h('b', {}, `${g[0]},, ${exampleOf(g[0])[1]}`)),
+      h('div', { class: 'importhead' }, h('b', {}, 'From a file'),
+        h('button', { class: 'link', onclick: () => { saveFile(new Blob([listTemplate()], { type: 'text/csv' }), 'isawit_list_template.csv'); say('Downloading isawit_list_template.csv. Replace the examples with your own species.'); } }, 'Download template')),
+      h('label', {}, file),
+      h('label', {}, 'Or type or paste, one species per line:', h('br'), 'group, common name, Latin name', ta),
+      h('p', { class: 'note' }, 'One name is enough. Latin only? Leave the middle empty: ', h('b', {}, `${g[0]},,${exampleOf(g[0])[1]}`)),
       msg,
       h('div', { class: 'tools' },
         h('button', { class: 'primary', onclick: doImport }, 'Import'),
-        h('button', { class: 'link', onclick: close }, 'Cancel'),
-        h('button', { class: 'link', onclick: () => { saveFile(new Blob([listTemplate()], { type: 'text/csv' }), 'isawit_list_template.csv'); say('Downloading isawit_list_template.csv. Replace the examples with your own species.'); } }, 'Download template'))));
+        h('button', { class: 'link', onclick: close }, 'Cancel'))));
   document.body.append(ov);
 }
 
@@ -1532,7 +1534,7 @@ function renderSession(s) {
     if (!own.length) return;
     // As with a single Delete, a species with records in this session stays.
     const all = own.filter(p => !s.events.some(e => isSighting(e, p.n, p.tx))), kept = own.length - all.length;
-    if (!all.length) return notify('Nothing to delete: all these species have records in this session. Remove the records with − first.');
+    if (!all.length) return notify('Nothing to delete: all these species have records in this session. Tap Cancel, then − to remove their records.');
     if (!await ask(`Delete ${kept ? '' : 'all '}${all.length} species of ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, kept ? `Delete ${all.length}` : 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
@@ -1660,8 +1662,8 @@ function renderSession(s) {
   };
   const addSpecies = () => {
     const q = view.q.trim();
-    // Custom: any group can be chosen, so a first species can also start a new tab.
-    openSpeciesForm({ title: 'Add species', button: 'Add and count 1', tx: view.taxon, pickGroup: isCustom,
+    // Any group can be chosen in every list (the current tab is preselected), so an unexpected animal can start a new tab.
+    openSpeciesForm({ title: 'Add species', button: 'Add and count 1', tx: view.taxon, pickGroup: true,
       common: mode === 'common' ? q : '', latin: mode === 'latin' ? q : '', onSave: saveSpecies });
   };
 
@@ -1686,7 +1688,7 @@ function renderSession(s) {
     if (!view.edit) return;
     const n = hiddenTotal(), p = view.picked.length;
     const text = { hide: `Tap a species to hide it or show it again.${n ? ` ${n} hidden.` : ''}`,
-      delete: 'Tap the species you want to delete.' + ((data[view.taxon] || []).some(it => isOwn(view.taxon, it.n) && countOf(it.n) > 0) ? ' Counted ones: remove records with − first.' : ''),
+      delete: 'Tap the species you want to delete.' + ((data[view.taxon] || []).some(it => isOwn(view.taxon, it.n) && countOf(it.n) > 0) ? ' Counted species can\'t be deleted. Tap Cancel, then − to remove their records.' : ''),
       rename: 'Tap a species to rename it. Past sessions keep the old name.' }[view.edit];
     editBar.replaceChildren(...[
       h('small', {}, text),
