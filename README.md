@@ -13,7 +13,7 @@ iSawIt has moved from https://hmnaik.github.io/iSawIt/ to **https://isawit.app/*
 - **At https://isawit.app/:** install it to your home screen, then select **My list** and use **Import**. Sessions cannot be imported back: they stay in your downloaded files.
 - Spots and hidden species have to be set up again.
 
-Free for research, education and conservation use; commercial use needs a licence.
+Free for noncommercial use, including research, education, conservation and personal use. Commercial use needs a licence.
 
 Contact: hello@isawit.app
 
@@ -222,4 +222,4 @@ Want just a personal list without rebuilding? Use **My list** in the app and its
 Serve the folder over HTTP (for example `python -m http.server`) and open it in a browser. Service workers need `https` or `localhost`.
 
 ### Licence
-See `License.txt`. Free for research, education and conservation use; commercial use needs a licence. Contact: hello@isawit.app.
+See `License.txt`. Free for noncommercial use, including research, education, conservation and personal use. Commercial use needs a licence. Contact: hello@isawit.app.
