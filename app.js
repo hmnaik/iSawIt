@@ -1495,9 +1495,8 @@ function renderSession(s) {
   const isCustom = s.listType === 'custom';
   const hiddenOf = tx => ((db.hidden[hkey(s.listType)] || {})[tx] || []);
   const isHidden = (tx, name) => hiddenOf(tx).some(x => x.toLowerCase() === name.toLowerCase());
-  // Count only species that still exist in this list (ignores stale entries left by a deleted species).
-  const hiddenTotal = () => Object.entries(db.hidden[hkey(s.listType)] || {}).reduce((n, [tx, names]) =>
-    n + names.filter(nm => (data[tx] || []).some(x => x.n.toLowerCase() === nm.toLowerCase())).length, 0);
+  // Hidden species of the open group only: the counts and Restore all work on this group.
+  const hiddenTotal = () => hiddenOf(view.taxon).length;
   const setHidden = (tx, name, hide) => {
     const store = (db.hidden[hkey(s.listType)] = db.hidden[hkey(s.listType)] || {});
     const rest = (store[tx] || []).filter(x => x.toLowerCase() !== name.toLowerCase());
@@ -1553,7 +1552,7 @@ function renderSession(s) {
     } });
   const restoreAll = () => {
     if (!hiddenTotal()) return;
-    delete db.hidden[hkey(s.listType)]; save(); drawList(); updateEditUi();
+    delete db.hidden[hkey(s.listType)][view.taxon]; save(); drawList(); updateEditUi();
   };
 
   // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
@@ -1693,7 +1692,7 @@ function renderSession(s) {
   };
 
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
-    h('button', { class: tx === view.taxon ? 'on' : '', onclick: () => {
+    h('button', { class: tx === view.taxon ? 'on' : '', disabled: !!view.edit && tx !== view.taxon, onclick: () => {
       const x = tabs.scrollLeft;
       view.taxon = tx; noteEv = null; render();   // changing group clears the voice-note bar
       document.querySelector('.tabs').scrollLeft = x;   // the new tab row stays where it was swiped to
