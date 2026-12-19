@@ -124,10 +124,10 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .ask .link{width:100%;margin-top:8px;padding:12px}
 .listfoot{grid-column:1/-1;text-align:center;padding:4px 0 24px}
 .listfoot p{margin:0 0 12px}
-.tap{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:10px 12px;background:none;border:0;font-size:16px;font-weight:600;touch-action:manipulation}
+.tap{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:10px 12px;background:none;border:0;font-size:16px;font-weight:600;touch-action:manipulation}
 .tap:active{background:#cfe6da}
-.tap b{font-size:22px;color:var(--g);min-width:1ch}
-.minus{width:40px;border:0;border-left:1px solid var(--bd);background:none;font-size:22px;color:var(--mut)}
+.tap b{font-size:22px;color:var(--g);min-width:1ch;flex:none;white-space:nowrap}
+.minus{flex:none;width:40px;border:0;border-left:1px solid var(--bd);background:none;font-size:22px;color:var(--mut)}
 .minus:disabled{opacity:.25}
 .addnew,.empty{grid-column:1/-1}
 .addnew{padding:14px;border:2px dashed var(--g);background:#fff;color:var(--g);border-radius:12px;font-weight:700}

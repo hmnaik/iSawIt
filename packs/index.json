@@ -5,12 +5,12 @@
    "id": "bci",
    "name": "STRI Panama (BCI)",
    "country": "Panama",
-   "version": 2,
+   "version": 3,
    "file": "packs/bci.json",
-   "bytes": 73620,
+   "bytes": 73807,
    "groups": {
     "Bats": 47,
-    "Birds": 48,
+    "Birds": 47,
     "Mammals": 35,
     "Insects": 1939
    }
