@@ -21,7 +21,7 @@ Contact: hello@isawit.app
 
 ## For users
 
-The app has a **Help** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Write us!**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
+The app has a **Help** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Contact us**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
 
 ### Getting started
 1. Open https://isawit.app/ in your phone's browser.
@@ -46,7 +46,7 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 ### Choosing a species list
 There are two separate lists on the start screen.
 - The **Species list** card has two choices, **Region** (left, preselected on a new phone) and **My list** (right). Only the controls of the chosen one are shown.
-- **Region:** the species list of one place, with a **Quick list** and a **Full list**. A new phone has none: tap **Download a region**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a region is on the phone, the button on the left of **Import** and **Export** reads **Change**. The card it opens lists the available regions by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a region never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Below the Quick and Full choice are **Import** and **Export**: they cover only the species *you added* to that region (the built-in list always comes from the download, so it is never exported). Each region has its own additions and its own hidden species; export gives a file named after the region. Regions available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
+- **Region:** the species list of one place, with a **Quick list** and a **Full list**. A new phone has none: tap **Download a region**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a region is on the phone, the button on the left of **Import** and **Export** reads **Manage regions**. The card it opens lists the available regions by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a region never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Below the Quick and Full choice are **Import** and **Export**: they cover only the species *you added* to that region (the built-in list always comes from the download, so it is never exported). Each region has its own additions and its own hidden species; export gives a file named after the region. Regions available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
 - **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change region. Species you add to My list do not appear in a region, and the reverse.
 - A region needs internet once (to download); counting needs none. Offline phones that already have a region keep working.
 
@@ -56,7 +56,7 @@ There are two separate lists on the start screen.
 - **Several at once:** after a tap, the bar shows **×N**. Press it and type how many are in the group; the tap you just made counts as one of them, and the app adds the rest. The button then hides for that sighting, so tap the species again for more.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Remove several:** press and hold **−** (about half a second), type how many, and confirm once. The newest sightings of that species are removed first. Typing more than the count shows "Invalid entry" in red and changes the number to the count. The confirmation says how many voice notes will be deleted.
-- **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Seen** to show only the species you have recorded in this session.
+- **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Tick **Observed only** to show just the species you have recorded in this session.
 - **Switch to Latin names** / **Switch to common names** at the bottom of the list changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 
@@ -80,22 +80,22 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 **Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you export them. They are not encrypted, and a recording may include other people's voices.
 
 ### Adding a species that isn't listed
-Tap **+** next to the search box, or **+ Add species not in list** (**+ Add species to my list** in a Custom session) at the bottom of the list. A name typed in the search box is filled in for you. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
+Tap **+** next to the search box, or **+ Add species not in list** (**+ Add species to my list** in a My list session) at the bottom of the list. A name typed in the search box is filled in for you. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you switch to Latin names. It is then upright instead of *italic*, so you can see what is missing.
 - To add the Latin name later, use **Rename** (see below), import a list that has both names, or add the species again with both names (this also counts one more).
-- In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
+- In a My list session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
 - In Quick and Full, added species are kept for that region's future Quick and Full sessions. In My list, they are kept in your list.
 
 ### Importing and exporting My list
 Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
-- One species per line: taxon, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
-- A file must start with the header `taxon,common name,latin name`; without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
-- Taxon must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation, singular or plural; the header may say `group` instead of `taxon`; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
-- A group tab appears in your Custom list as soon as it has a species, and goes away when you delete its last one. A new Custom list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
+- One species per line: group, common name, latin name. One of the two names is enough; with only a Latin name, leave the middle empty, as in `Birds,,Ramphastos sulfuratus`.
+- A file must start with the header `group,common name,latin name` (files with `taxon` in that place, as in older versions, also work); without it the file is refused. The header tells the app which column is which, so files exported by older versions (Latin name first) still work. In the box the header is optional. If you paste an older list there, include its header.
+- Group must be one of the allowed group names: Bats, Birds, Mammals, Insects, Butterflies, Plants, Fish, Amphibians or Reptiles (any capitalisation, singular or plural; the header may say `taxon` as in older files; **Download template** lists them all). Commas, semicolons or tabs work as separators; use quotes around values containing the separator.
+- A group tab appears in your My list as soon as it has a species, and goes away when you delete its last one. A new My list has no tabs at all: import a list, or tap **+ Add species to my list** and choose the group.
 - If any line is invalid, nothing is imported and the message names the first bad line.
 - Species already in your list are skipped, and a missing common name is filled in. If you have a species by its common name only, the Latin name from the file is added to it. A summary shows what happened.
 - **Export** (with **My list** selected) downloads the same format to your device, to back up the list or share it with other devices. Update the app on all devices first: older versions ignore the header and would swap the names.
@@ -108,7 +108,7 @@ These buttons are at the bottom of the species list. While you use one, a bar at
 
 Good to know:
 - Delete and Rename work on every species in My list. In Quick and Full they work only on species you added yourself, and appear only if there are any. Built-in species can only be hidden.
-- A species already counted in the current session cannot be hidden or deleted. Undo its records with **−** first.
+- A species already observed in the current session cannot be hidden or deleted. Undo its records with **−** first.
 - Adding a hidden species again makes it visible.
 
 ### Ending a session and exporting
@@ -151,8 +151,8 @@ Columns are only ever added at the end. A text value that starts with `=`, `+`, 
 
 Count individuals per species by summing rows, for example with a pivot table.
 
-### Telling us you use iSawIt
-Tap **Write us!** on the start screen, tick what applies (using it, contributing data, beta testing) and tap **Send email**. Your mail app opens with a message ready, and nothing is sent until you press **Send** there. The message holds only your choices, not your observer name, sightings or position. If you email us, we receive your email address and what you write, and use them only to reply or to send what you asked for.
+### Contact us
+Tap **Contact us** on the start screen, tick what applies (using it, contributing data, beta testing) and tap **Send email**. Your mail app opens with a message ready, and nothing is sent until you press **Send** there. The message holds only your choices, not your observer name, sightings or position. If you email us, we receive your email address and what you write, and use them only to reply or to send what you asked for.
 
 ### Troubleshooting
 - **Update not showing:** the app opens the saved copy first and updates in the background, so reload once or twice (or close and reopen the installed app). If it still looks old, clear the site's cached files, but export first, because clearing all site data also erases your sessions.
@@ -199,7 +199,7 @@ The app is plain files with no server, so you can build your own copy for any re
 3. **Optional files.** Replace `common_names_extra.csv` (same two columns) with your own fill-in common names, or empty it down to the header. The `TYPOS` line in `build_config.py` fixes one BCI spelling and is harmless to leave.
 4. **Choose your groups.** Two settings in `build_config.py` decide which groups exist:
    - `FILES` maps each group to a CSV filename pattern. These are the groups with built-in data, and they become the tabs in Quick and Full. For example `{"Birds": "Birds*.csv", "Reptiles": "Reptiles*.csv"}` gives two tabs.
-   - `EXTRA_GROUPS` lists more group names that the Custom list import accepts although you ship no data for them (default: Butterflies, Plants, Fish, Amphibians, Reptiles). A user's Custom list shows such a group only after they add species to it.
+   - `EXTRA_GROUPS` lists more group names that the My list import accepts although you ship no data for them (default: Butterflies, Plants, Fish, Amphibians, Reptiles). A user's My list shows such a group only after they add species to it.
    Add, remove or rename groups freely in either place. No other code changes are needed. A name in both lists is just a normal group.
 5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset spots in `SPOTS` if you want them; otherwise users add their own.
 6. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.
@@ -212,8 +212,9 @@ Want just a personal list without rebuilding? Use **My list** in the app and its
 
 ### Local data model (browser localStorage, key `bm.v1`)
 - `sessions`: recorded sessions, each with its events.
-- `custom`: species added by hand in Quick/Full sessions.
-- `myList`: the Custom list, by taxon.
+- `added`: species added by hand to each region (Quick and Full), kept per region.
+- `packs`: the regions on this phone and the one in use (their lists are kept in IndexedDB `isawit-packs`).
+- `myList`: My list, by group.
 - `hidden`: hidden species, by list type and taxon.
 - `spots`, `observer` and the last-used choices.
 

@@ -380,7 +380,7 @@ const storeOf = target => target === 'place' ? added() : db.myList;
 const groupsOf = store => sortGroups(Object.keys(store).filter(k => (store[k] || []).length));
 const customGroups = () => groupsOf(db.myList);
 const placeName = () => packInfo() ? packInfo().name : 'STRI Panama (BCI)';
-const LIST_HEADER = 'taxon,common name,latin name';
+const LIST_HEADER = 'group,common name,latin name';
 // One example per group for the template and the paste box. A group without one here gets its first built-in species.
 const EXAMPLES = {
   Bats: ['Vampire Bat', 'Desmodus rotundus'], Birds: ['Keel-billed Toucan', 'Ramphastos sulfuratus'],
@@ -426,10 +426,10 @@ function parseDelimited(text) {
 
 // A file needs the header row: it tells which column is which, so lists in the older column order still import correctly.
 // Text typed or pasted into the box may leave it out; the columns are then in the order of LIST_HEADER.
-const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' ').replace(/^group$/, 'taxon'));   // "group" is accepted too
+const headerCells = r => r.cells.map(x => x.toLowerCase().replace(/[\s_]+/g, ' ').replace(/^taxon$/, 'group'));   // "taxon" (older files) is accepted too
 // "Bat" means Bats, "Butterfly" means Butterflies.
 const singular = x => x.toLowerCase().replace(/ies$/, 'y').replace(/(sh)es$/, '$1').replace(/s$/, '');
-const isHeader = r => !!r && headerCells(r).includes('taxon');
+const isHeader = r => !!r && headerCells(r).includes('group');
 // Validates everything first. Returns { error } or { items: [{tx, c, l}] }.
 function parseListText(text, isFile) {
   const rows = parseDelimited(text), names = LIST_HEADER.split(',');
@@ -491,7 +491,7 @@ function exportPlaceList() {
 
 function openImportDialog(onDone, target = 'custom') {
   const g = allowedGroups();
-  if (!g.length) return notify('This version has no species groups.');
+  if (!g.length) return notify('No species groups are available in this app.');
   const ta = h('textarea', { rows: Math.min(g.length, 10), placeholder: g.map(x => [x, ...exampleOf(x)]).map(r => r.map(csvCell).join(', ')).join('\n'), spellcheck: 'false', 'aria-label': 'Type or paste species' });
   const msg = h('p', { class: 'note', role: 'status' });
   const say = (text, err) => { msg.className = err ? 'note err' : 'note'; msg.textContent = text; };
@@ -510,7 +510,7 @@ function openImportDialog(onDone, target = 'custom') {
     const r = parseListText(ta.value);
     if (r.error) return say(r.error, true);
     const { added, updated, skipped } = importListItems(r.items, target);
-    close(); notify(`Added ${added}, ${updated ? `added the Latin name to ${updated}, ` : ''}skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
+    close(); notify(`Added ${added} species${updated ? ` and the Latin name for ${updated}` : ''}. Skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`);
     onDone && onDone();
   };
   const ov = h('div', { class: 'overlay' },
@@ -895,13 +895,13 @@ function openExport(s) {   // s = a finished session, or null for all of them (n
   const hasMap = list.some(x => kmlText(x));
   const notes = list.flatMap(noteEvents);
   const size = fmtSize(list.reduce((n, x) => n + new Blob([buildCsv([x]), kmlText(x)]).size, 0) + notes.reduce((n, e) => n + e.note.b, 0));
-  const inside = ['CSV', hasMap ? 'map' : '', notes.length ? 'voice' : ''].filter(Boolean).join(', ');
+  const inside = ['CSV', hasMap ? 'map' : '', notes.length ? 'voice notes' : ''].filter(Boolean).join(', ');
   const types = { csv: ['x.csv', 'text/csv'], map: ['x.kml', KML_MIME], all: ['x.zip', 'application/zip'] };
   const born = Date.now();
   let kind = 'csv', ready = null, turn = 0, busy = false, closed = false;
 
   const close = () => { closed = true; ov.remove(); };
-  const failed = () => { close(); notify('Could not create the download. Nothing was deleted.'); };
+  const failed = () => { close(); notify('Could not create the download. Please try again.'); };
   const finish = missing => {
     close();
     if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the export.`);
@@ -965,27 +965,26 @@ function openExport(s) {   // s = a finished session, or null for all of them (n
 // **bold** and _italic_ marks; the same text is shown in the cards and saved by "Download all steps".
 const GUIDE = [
   { title: 'Get started in 3 steps', blocks: [
-    { ol: ['Enter your **name**.',
+    { ol: ['Enter the **observer** name.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
       'Tap **Start session** and wait for a GPS fix (for example **GPS ±6 m**).'] },
-    { p: '**Logging tip:** Tap a species name to log observations. Press the **microphone** to leave a voice note. Press **×N** to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
+    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note. Press **×N** to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
   { title: 'Species lists', blocks: [
     { ul: ['**Regions** are downloadable species lists. Each has a **Quick** list (shorter, where offered) and a **Full** list. **Import** and **Export** manage the species you add to a region.',
-      '**My list** is your own list, with species or individual labels (for example "Monkey 1"). **Download template** helps with batch import.',
+      '**My list** is your own list, for animals you cannot name yet, for example "red monkey 1". **Download template** helps with batch import.',
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
-    { ul: ['**+ Add species** during a session. **Search**, **Seen** and tabs help you find species.',
+    { ul: ['**+ Add species** during a session. **Search**, **Observed only** and tabs help you find species.',
       '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
-    { ul: ['**Log voice:** for each observation (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
-      '**GPS logging:** each observation (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
+    { ul: ['**Voice notes:** for each sighting (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
+      '**GPS logging:** each sighting (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
       '**Export:** once a session ends, tap **Export** beside it on the start screen. Choose **CSV** (the data), **Map file** (opens in **Organic Maps**) or **All** (ZIP, with voice notes), then **Export** or **Share**.',
       '**Export all** saves every session in one ZIP file.',
-      '**Export regularly.** Clearing browser data erases everything.',
-      'Data analytics: **iSawIt Studio** coming soon.'] }] }];
+      '**Export regularly.** Clearing browser data erases everything.'] }] }];
 
 function markText(str) {   // **bold** and _italic_ to elements
   return str.split(/(\*\*.+?\*\*|_.+?_)/).map(t =>
@@ -1020,7 +1019,7 @@ function openAbout() {
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
     h('div', { class: 'dialog aboutbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'About iSawIt' },
       h('div', { class: 'dlghead' }, h('h2', {}, 'About iSawIt'), h('button', { class: 'link', onclick: close }, 'Close')),
-      h('p', {}, 'Designed for experts. Saves species name, GPS, timestamp and an optional voice note. Works fully offline after the first open.'),
+      h('p', {}, 'Made for recording wildlife sightings in the field. Saves species name, GPS, timestamp and an optional voice note. Works fully offline after the first open.'),
       h('p', {}, 'Made by Dr. Hemal Naik (', a('https://www.hemalnaik.com', 'www.hemalnaik.com', true), '). Test version: check your data and export it after every session.'),
       h('p', {}, 'Free for non-commercial use, such as research, study and personal use. Commercial use needs a licence.'),
       h('p', {}, 'Feature requests and problems: ', a('mailto:' + mail, mail)),
@@ -1036,7 +1035,7 @@ function openPrivacy() {
       h('div', { class: 'dlghead' }, h('h2', {}, 'Privacy & data'), h('button', { class: 'link', onclick: close }, 'Close')),
         p(b('Everything is saved on your phone, not on a website. '), 'iSawIt opens from a web address, but it runs on your phone (or computer). Your name, spots, species, times, positions and voice notes are saved only there. The app does not upload them, and we cannot see them.'),
         p(b('Location and microphone '), 'are used only by the app on your phone. Your position is saved with your sightings, on the phone, and only during a session. The microphone is on only while you record a voice note. Counting works without either.'),
-        p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not collect your IP address. As with any website, the company that hosts the app files sees an IP address when your phone loads or updates the app. It does not get your sightings.'),
+        p(b('No tracking. '), 'There is no account, no advertising and no counting of visitors. We do not store your IP address. The company that hosts the app files can see it when your phone loads or updates the app, as with any website. It does not get your sightings.'),
         p(b('Sharing is your choice. '), 'Exported files can contain your name, exact locations and voices, so check them first. Ask people before recording them, and take care with the locations of sensitive species.'),
         p(b('Contributing data is voluntary. '), 'Contact us first, and we will explain how it would be used.'),
         p(b('If you email us, '), 'we receive your email address and what you write. We use them only to reply or to send what you asked for.'),
@@ -1048,8 +1047,8 @@ function openTell() {
   if (document.querySelector('.tellbox')) return;
   const close = () => ov.remove();
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
-    h('div', { class: 'dialog tellbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Using iSawIt? Tell us' },
-      h('div', { class: 'dlghead' }, h('h2', {}, 'Using iSawIt? Tell us'), h('button', { class: 'link', onclick: close }, 'Close')),
+    h('div', { class: 'dialog tellbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Using iSawIt? Contact us' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Using iSawIt? Contact us'), h('button', { class: 'link', onclick: close }, 'Close')),
       ...tellNodes()));
   document.body.append(ov);
 }
@@ -1208,8 +1207,8 @@ function renderHome() {
   const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: packList === 'full' });
   const redraw = () => { keep(); render(); };
   const placeBtn = legacyLists() ? null
-    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change' : 'Download a region');
-  if (placeBtn && hasPlace) placeBtn.setAttribute('aria-label', 'Change region');
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Manage regions' : 'Download a region');
+  if (placeBtn && hasPlace) placeBtn.setAttribute('aria-label', 'Manage regions');
   const placePanel = h('div', { class: 'listpanel' }, hasPlace ? [
     h('b', {}, legacyLists() ? 'Built-in list' : packInfo().name),
     h('div', { class: 'placerow' },
@@ -1276,7 +1275,7 @@ function renderHome() {
 
   const start = () => {
     const observer = obs.value.trim();
-    if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
+    if (!observer) { obs.focus(); return notify('Enter an observer name.').then(() => obs.focus()); }
     if (!spotSel.value) return notify('Select a spot.');
     const chosenListType = chosenList();
     if (chosenListType !== 'custom' && !hasPlace) return notify('Download a region first, or choose My list.');
@@ -1305,7 +1304,7 @@ function renderHome() {
           h('div', { class: 'sesshead' },
             h('b', {}, s.spot),
             h('small', {}, `${shortStamp(s.start)} · ${fmtDur(new Date(s.end) - new Date(s.start))} · ${s.observer}`),
-            h('small', {}, [`${s.events.length} ind`, `${spp} spp`, s.listType === 'custom' ? 'My list' : s.pack && s.pack.name].filter(Boolean).join(' · '))),
+            h('small', {}, [`${s.events.length} ${s.events.length === 1 ? 'individual' : 'individuals'}`, `${spp} species`, s.listType === 'custom' ? 'My list' : s.pack && s.pack.name].filter(Boolean).join(' · '))),
           // Top right corner, well away from Export, against mis-taps.
           h('button', { class: 'del', 'aria-label': `Delete session at ${s.spot}`, onclick: async () => {
             if (await ask(`Delete session at ${s.spot}${notes.length ? ' and its voice notes' : ''}? Export first if you want to keep it. Files already exported stay on your device.`, 'Delete session', true)) {
@@ -1340,7 +1339,7 @@ function renderHome() {
       : ios ? h('div', { class: 'install iosinstall' },
         h('b', {}, 'Install app'),
         h('p', {}, 'Tap ', h('b', {}, 'Share'), ', then ', h('b', {}, 'Add to Home Screen'), '.'),
-        h('p', { class: 'note' }, 'Do this before recording. Already recorded something here? Export it first.'))
+        h('p', { class: 'note' }, 'Install before you start recording. The installed app keeps its own data, separate from Safari. Already recorded something here? Export it first.'))
         : null;
 
   // Move to isawit.app: shown only at the old address.
@@ -1355,7 +1354,7 @@ function renderHome() {
   // First visit only: points at the Help button. People who already have sessions never see it.
   const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
     h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
-    h('div', {}, h('b', {}, 'Exploring wildlife?'), h('p', {}, 'Log sightings in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' for user guide.')),
+    h('div', {}, h('b', {}, 'Exploring wildlife?'), h('p', {}, 'Log sightings in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' to learn how to use iSawIt.')),
     h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
   if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
   const wiggle = welcome && Date.now() < wiggleUntil;
@@ -1381,7 +1380,7 @@ function renderHome() {
           h('button', { class: 'link', onclick: () => openExport(null) }, 'Export all'),
           h('button', { class: 'link del', onclick: deleteAll }, 'Delete all')) : null),
       h('div', { class: 'pills' },
-        h('button', { onclick: openTell }, 'Write us!'),
+        h('button', { onclick: openTell }, 'Contact us'),
         h('button', { onclick: openAbout }, 'About'),
         h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
@@ -1404,7 +1403,7 @@ function renderSession(s) {
   const gpsInfo = h('small', {});
   const updateGps = () => { gpsTick(); gpsInfo.textContent = gpsLabel(); };
   const updateStats = () => {
-    stats.replaceChildren(`${s.events.length} ind · ${countSpecies(s)} spp · `, clock);
+    stats.replaceChildren(`${s.events.length} ${s.events.length === 1 ? 'individual' : 'individuals'} · ${countSpecies(s)} species · `, clock);
     clock.textContent = fmtDur(Date.now() - new Date(s.start));
   };
   timerId = setInterval(() => { clock.textContent = fmtDur(Date.now() - new Date(s.start)); updateGps(); tickBar(); }, 1000);
@@ -1430,7 +1429,7 @@ function renderSession(s) {
       if (i < 0) return;
       const e = s.events[i];
       if (e.note) {
-        if (!await ask('This sighting has a voice note. Remove both?', 'Remove both', true)) return;
+        if (!await ask('Remove this sighting and its voice note?', 'Remove both', true)) return;
         deleteClips([obsId(s, e)]);
       }
       s.events.splice(i, 1);
@@ -1460,7 +1459,7 @@ function renderSession(s) {
   };
   const removeAsk = async it => {
     const have = countOf(it.n);
-    const v = (await askText('Remove extra counts?', 'Remove', {
+    const v = (await askText('How many to remove?', 'Remove', {
       numeric: true,
       note: `Current count: ${have}. Newest entries are removed first.`,
       check: t => {
@@ -1475,7 +1474,7 @@ function renderSession(s) {
 
   // Group size: the typed number is the whole group, and the tap just made counts as its first member.
   const addGroup = async e => {
-    const v = (await askText('How many in this group?', 'Set', {
+    const v = (await askText('How many in this group?', 'Set group size', {
       numeric: true,
       note: 'The one you just counted is included.',
       check: t => {
@@ -1610,7 +1609,7 @@ function renderSession(s) {
             : ['Rename', () => renameSpecies(tx, it)];
         return h('div', { class: 'sp edit' + (locked || (view.edit === 'hide' && hid) ? ' dim' : '') + (picked ? ' picked' : '') },
           h('button', { class: 'tap', disabled: locked, 'aria-pressed': view.edit === 'delete' ? String(picked) : null, onclick: fn },
-            nameEl('span', it, mode), h('b', {}, locked ? 'Counted' : text)));
+            nameEl('span', it, mode), h('b', {}, locked ? 'Observed' : text)));
       }
       const count = h('b', {});
       // Tap undoes one; press and hold (about 0.6 s) asks how many to remove.
@@ -1691,8 +1690,8 @@ function renderSession(s) {
     editBar.style.display = view.edit ? '' : 'none';
     if (!view.edit) return;
     const n = hiddenTotal(), p = view.picked.length;
-    const text = { hide: `Tap a species to hide it or show it again.${n ? ` ${n} hidden.` : ''}`,
-      delete: 'Tap the species you want to delete.' + ((data[view.taxon] || []).some(it => isOwn(view.taxon, it.n) && countOf(it.n) > 0) ? ' Counted species can\'t be deleted. Tap Cancel, then − to remove their records.' : ''),
+    const text = { hide: `Tap a species to hide it or show it again. Species observed in this session can't be hidden.${n ? ` ${n} hidden.` : ''}`,
+      delete: 'Tap the species you want to delete.' + ((data[view.taxon] || []).some(it => isOwn(view.taxon, it.n) && countOf(it.n) > 0) ? ' Observed species can\'t be deleted. Tap Cancel, then − to remove their records.' : ''),
       rename: 'Tap a species to rename it. Past sessions keep the old name.' }[view.edit];
     editBar.replaceChildren(...[
       h('small', {}, text),
@@ -1718,7 +1717,7 @@ function renderSession(s) {
   const end = async () => {
     if (saving) await noteSaved();
     if (!s.events.length) {   // nothing recorded: a walk with no sightings can still be worth keeping (it shows the effort), so ask
-      const how = await dialogBox({ text: `No individuals recorded at ${s.spot}.\n\nIf you save the session, it keeps its start and stop times, so it shows that you looked.`, ok: 'Save session', alt: 'Discard session', cancel: true });
+      const how = await dialogBox({ text: `No individuals recorded at ${s.spot}.\n\nIf you save the session, its start and stop times are kept, as proof of effort.`, ok: 'Save session', alt: 'Discard session', cancel: true });
       if (!how) return;
       if (how === 'alt') { db.sessions = db.sessions.filter(x => x.id !== s.id); db.active = null; view.edit = ''; save(); render(); return; }
     } else if (!await ask(`End session at ${s.spot}?\n${s.events.length} individual${s.events.length === 1 ? '' : 's'} recorded`, 'End session')) return;
@@ -1733,7 +1732,7 @@ function renderSession(s) {
         h('button', { class: 'end', onclick: end }, 'End')),
       h('div', { class: 'tools' }, search,
         view.edit ? null : h('button', { class: 'plus', 'aria-label': 'Add species', title: 'Add species', onclick: addSpecies }, '+'),
-        h('label', { class: 'chk' }, seen, 'Seen')),
+        h('label', { class: 'chk' }, seen, 'Observed only')),
       tabs),
     list,
     editBar,
