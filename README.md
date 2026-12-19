@@ -57,7 +57,7 @@ There are two separate lists on the start screen.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Remove several:** press and hold **−** (about half a second), type how many, and confirm once. The newest sightings of that species are removed first. Typing more than the count shows "Invalid entry" in red and changes the number to the count. The confirmation says how many voice notes will be deleted.
 - **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Press the **Observed** chip beside the search box to show just the species you have recorded in this session.
-- **Switch to Latin names** / **Switch to common names** in the **Edit list** menu (the floating button) changes the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
+- **Common names / Latin names** in the **Edit list** menu (the floating button) switch the names during a session. It applies to that session only; the next one starts with the choice on the start screen.
 - The header shows individuals, species, elapsed time and GPS status.
 
 ### GPS positions

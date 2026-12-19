@@ -978,7 +978,7 @@ const GUIDE = [
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Observed** and tabs help you find species.',
-      '**Edit list** (floating button): **Hide**, **Delete**, **Rename** and **Switch to Latin names**. Delete and Rename only for species you added.'] }] },
+      '**Edit list** (floating button): **Hide**, **Delete**, **Rename** and **Common names / Latin names**. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
     { ul: ['**Voice notes:** for each sighting (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
       '**GPS logging:** each sighting (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
@@ -1727,14 +1727,15 @@ function renderSession(s) {
     const close = () => ov.remove();
     const pick = fn => () => { close(); fn(); };
     const n = hiddenTotal(), own = taxa.some(anyOwn);
-    const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
-      h('div', { class: 'dialog editmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Edit list: ${view.taxon}` },
-        h('h2', {}, `Edit list · ${view.taxon}`),
-        h('button', { class: 'primary', onclick: pick(() => setEdit('hide')) }, n ? `Hide · ${n} hidden` : 'Hide'),
-        own ? h('button', { class: 'primary', onclick: pick(() => setEdit('delete')) }, 'Delete') : null,
-        own ? h('button', { class: 'primary', onclick: pick(() => setEdit('rename')) }, 'Rename') : null,
-        h('button', { class: 'primary', onclick: pick(switchNames) }, mode === 'common' ? 'Switch to Latin names' : 'Switch to common names'),
-        h('button', { class: 'link', onclick: close }, 'Cancel')));
+    const above = fab.classList.contains('raised') ? 164 : 84;   // just above the Edit list button
+    const names = (label, on) => h('button', { class: on ? 'on' : '', 'aria-pressed': String(on), onclick: on ? close : pick(switchNames) }, label);
+    const ov = h('div', { class: 'menuveil', onclick: e => { if (e.target === ov) close(); } },
+      h('div', { class: 'editmenu', role: 'dialog', 'aria-label': `Edit list: ${view.taxon}`, style: `bottom:calc(${above}px + env(safe-area-inset-bottom))` },
+        h('small', {}, view.taxon),
+        h('button', { onclick: pick(() => setEdit('hide')) }, n ? `Hide · ${n} hidden` : 'Hide'),
+        own ? h('button', { onclick: pick(() => setEdit('delete')) }, 'Delete') : null,
+        own ? h('button', { onclick: pick(() => setEdit('rename')) }, 'Rename') : null,
+        h('div', { class: 'seg' }, names('Common names', mode === 'common'), names('Latin names', mode === 'latin'))));
     document.body.append(ov);
   }
 

@@ -81,7 +81,7 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .tabs button{flex:none;padding:8px 16px;border:1px solid var(--bd);border-radius:20px;background:#fff}
 .tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
 .tools{display:flex;gap:10px;align-items:center;padding:10px 12px}
-.tools input[type=search]{flex:1;padding:11px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:#fff}
+.tools input[type=search]{flex:1;min-width:0;padding:11px;font-size:16px;border:1px solid var(--bd);border-radius:10px;background:#fff}
 .tools .plus{flex:none;width:44px;height:44px;padding:0;border:1.5px solid var(--g);border-radius:10px;background:#fff;color:var(--g);font-size:26px;font-weight:700;line-height:1}
 .chk{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}
 .chk input{width:20px;height:20px;margin:0}
@@ -208,8 +208,14 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .chip.on{background:var(--g);color:#fff;border-color:var(--g)}
 .fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:4;min-height:60px;padding:14px 24px;border:0;border-radius:30px;background:var(--g);color:#fff;font-size:19px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .fab.raised{bottom:calc(96px + env(safe-area-inset-bottom))}
-.editmenu .primary{margin-top:10px}
-.editmenu .link{display:block;width:100%;margin-top:10px;padding:12px}
+.menuveil{position:fixed;inset:0;z-index:50}
+.editmenu{position:fixed;right:16px;width:216px;max-width:calc(100vw - 32px);padding:8px;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:2px}
+.editmenu small{padding:4px 10px 6px;color:var(--mut);font-size:13px}
+.editmenu>button{display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:8px;background:none;font-size:16px}
+.editmenu>button:active{background:var(--g2)}
+.editmenu .seg{display:flex;margin-top:6px;border:1px solid var(--bd);border-radius:20px;overflow:hidden}
+.editmenu .seg button{flex:1;min-width:0;padding:8px 4px;border:0;background:#fff;font-size:14px}
+.editmenu .seg button.on{background:var(--g);color:#fff;font-weight:700}
 @media(min-width:700px){#list{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
