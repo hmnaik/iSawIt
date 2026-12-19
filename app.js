@@ -1697,7 +1697,7 @@ function renderSession(s) {
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
     h('button', { class: tx === view.taxon ? 'on' : '', onclick: () => {
       const x = tabs.scrollLeft;
-      view.taxon = tx; render();
+      view.taxon = tx; noteEv = null; render();   // changing group clears the voice-note bar
       document.querySelector('.tabs').scrollLeft = x;   // the new tab row stays where it was swiped to
       window.scrollTo(0, 0);                            // and the new group starts at its first species
     } }, tx)));
@@ -1719,9 +1719,9 @@ function renderSession(s) {
     s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; view.sessOpen = true; save(); render();
   };
 
-  // Floating "Edit list" button: one tap opens Hide, Delete, Rename and Switch. Hidden while the voice-note bar or the edit bar is showing.
+  // Floating "Edit list" button: one tap opens Hide, Delete, Rename and Switch. Above the voice-note bar while that shows; hidden while the edit bar is showing.
   const fab = h('button', { class: 'fab', onclick: openEditMenu }, 'Edit list');
-  function updateFab() { fab.hidden = !!noteEv || !!view.edit; }
+  function updateFab() { fab.hidden = !!view.edit; fab.classList.toggle('raised', !!noteEv); }
   function openEditMenu() {
     if (document.querySelector('.editmenu')) return;
     const close = () => ov.remove();
