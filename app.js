@@ -978,7 +978,7 @@ const GUIDE = [
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
     { ul: ['**+ Add species** during a session. **Search**, **Observed** and tabs help you find species.',
-      '**Hide**, **Delete**, **Rename**: buttons below the list. Delete and Rename only for species you added.'] }] },
+      '**Edit list** (floating button): **Hide**, **Delete**, **Rename** and **Switch to Latin names**. Delete and Rename only for species you added.'] }] },
   { title: 'Logging and storing', blocks: [
     { ul: ['**Voice notes:** for each sighting (tap), press the microphone to record a voice note linked to it, then press **■** to save.',
       '**GPS logging:** each sighting (tap) gets the phone\'s location and accuracy. **Tip:** lock the phone between sightings to save battery.',
@@ -1561,6 +1561,7 @@ function renderSession(s) {
   const recTime = h('span', {});
   const tickBar = () => { if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
   refreshBar = () => {
+    updateFab();
     const e = noteEv;
     const show = !!e && !view.edit;
     bar.style.display = show ? '' : 'none';
@@ -1630,15 +1631,6 @@ function renderSession(s) {
         : (isCustom && !q ? 'My list is empty for this group. Add your first species below.' : 'No match.')));
     }
     if (!view.edit) nodes.push(h('button', { class: 'addnew', onclick: addSpecies }, isCustom ? '+ Add species to my list' : '+ Add species not in list'));
-    if (!view.edit) {
-      const n = hiddenTotal(), own = taxa.some(anyOwn);
-      nodes.push(h('div', { class: 'listfoot' },
-        h('p', {},
-          h('button', { class: 'link', onclick: () => setEdit('hide') }, n ? `Hide · ${n} hidden` : 'Hide'), ' ',
-          own ? [h('button', { class: 'link', onclick: () => setEdit('delete') }, 'Delete'), ' ',
-            h('button', { class: 'link', onclick: () => setEdit('rename') }, 'Rename')] : null),
-        h('button', { class: 'link', onclick: switchNames }, mode === 'common' ? 'Switch to Latin names' : 'Switch to common names')));
-    }
     list.replaceChildren(...nodes);
     for (const it of items) updateCard(it.n);
   };
@@ -1688,6 +1680,7 @@ function renderSession(s) {
   const editBar = h('div', { class: 'editbar' });
   const updateEditUi = () => {
     editBar.style.display = view.edit ? '' : 'none';
+    updateFab();
     if (!view.edit) return;
     const n = hiddenTotal(), p = view.picked.length;
     const text = { hide: `Tap a species to hide it or show it again. Species observed in this session can't be hidden.${n ? ` ${n} hidden.` : ''}`,
@@ -1711,8 +1704,10 @@ function renderSession(s) {
 
   const search = h('input', { type: 'search', placeholder: 'Search species', enterkeyhint: 'search', value: view.q,
     oninput: e => { view.q = e.target.value; drawList(); } });
-  const seen = h('input', { type: 'checkbox', onchange: e => { view.seenOnly = e.target.checked; drawList(); } });
-  seen.checked = view.seenOnly;
+  // The Observed chip: shows only species with a sighting in this session.
+  const seen = h('button', { class: 'chip', type: 'button', onclick: () => { view.seenOnly = !view.seenOnly; syncSeen(); drawList(); } }, 'Observed');
+  const syncSeen = () => { seen.classList.toggle('on', view.seenOnly); seen.setAttribute('aria-pressed', String(view.seenOnly)); };
+  syncSeen();
 
   const end = async () => {
     if (saving) await noteSaved();
@@ -1724,6 +1719,25 @@ function renderSession(s) {
     s.end = new Date().toISOString(); delete s.lastFix; db.active = null; view.edit = ''; view.sessOpen = true; save(); render();
   };
 
+  // Floating "Edit list" button: one tap opens Hide, Delete, Rename and Switch. Hidden while the voice-note bar or the edit bar is showing.
+  const fab = h('button', { class: 'fab', onclick: openEditMenu }, 'Edit list');
+  function updateFab() { fab.hidden = !!noteEv || !!view.edit; }
+  function openEditMenu() {
+    if (document.querySelector('.editmenu')) return;
+    const close = () => ov.remove();
+    const pick = fn => () => { close(); fn(); };
+    const n = hiddenTotal(), own = taxa.some(anyOwn);
+    const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } },
+      h('div', { class: 'dialog editmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Edit list: ${view.taxon}` },
+        h('h2', {}, `Edit list · ${view.taxon}`),
+        h('button', { class: 'primary', onclick: pick(() => setEdit('hide')) }, n ? `Hide · ${n} hidden` : 'Hide'),
+        own ? h('button', { class: 'primary', onclick: pick(() => setEdit('delete')) }, 'Delete') : null,
+        own ? h('button', { class: 'primary', onclick: pick(() => setEdit('rename')) }, 'Rename') : null,
+        h('button', { class: 'primary', onclick: pick(switchNames) }, mode === 'common' ? 'Switch to Latin names' : 'Switch to common names'),
+        h('button', { class: 'link', onclick: close }, 'Cancel')));
+    document.body.append(ov);
+  }
+
   root.replaceChildren(
     // Header, search and group tabs stay on screen while a long list scrolls.
     h('div', { class: 'topbar' },
@@ -1732,11 +1746,12 @@ function renderSession(s) {
         h('button', { class: 'end', onclick: end }, 'End')),
       h('div', { class: 'tools' }, search,
         view.edit ? null : h('button', { class: 'plus', 'aria-label': 'Add species', title: 'Add species', onclick: addSpecies }, '+'),
-        h('label', { class: 'chk' }, seen, 'Observed')),
+        seen),
       tabs),
     list,
     editBar,
-    bar);
+    bar,
+    fab);
   refreshBar();
   updateStats();
   updateGps();
