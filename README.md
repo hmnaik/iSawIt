@@ -164,7 +164,9 @@ Tap **Write us!** on the start screen, tick what applies (using it, contributing
 ## For maintainers
 
 ### Taxa and data sources
-Bats, Birds, Mammals and Insects. Species lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded. Bats listed in the mammal checklist are moved to the Bats group when the lists are built.
+**Species lists.** The bird lists for India, the United Kingdom, Germany, Italy and Kaziranga National Park are built from species occurrence records from [GBIF.org](https://www.gbif.org) (human observations, 2016–2025; accessed December 2026), which include datasets licensed CC0, CC BY and CC BY-NC. English names are from [iNaturalist](https://www.inaturalist.org) and GBIF. They are not checked checklists: expect rare strays and some errors. Quick is the 50 most recorded birds. `fetch_birds.py` writes these CSVs.
+
+**BCI.** Bats, Birds, Mammals and Insects. The BCI lists come from the BCI checklists (the `*.csv` files in this repo). Extra common names are in `common_names_extra.csv`. Mammal subspecies are excluded. Bats listed in the mammal checklist are moved to the Bats group when the lists are built.
 
 Known data issues (see `CLAUDE.md`): the Birds CSV contains a beetle and *Nasua nasua* (BCI has *N. narica*), and the Insects Quick list is just the first 50 species (all Achilidae).
 
@@ -190,7 +192,7 @@ The app is plain files with no server, so you can build your own copy for any re
 
    - `ScientificName` is what gets recorded in the CSV export. Use two words (genus species). Names with three or more words, such as subspecies, are skipped. Duplicates are skipped.
    - `CommonName` is optional. Leave it empty and the app shows the scientific name.
-   - Save as UTF-8. Extra columns are ignored.
+   - Save as UTF-8. Other columns are ignored, except `Quick` in location packs (see step 7).
    - Every group you list in step 4 needs a matching file.
 3. **Optional files.** Replace `common_names_extra.csv` (same two columns) with your own fill-in common names, or empty it down to the header. The `TYPOS` line in `build_config.py` fixes one BCI spelling and is harmless to leave.
 4. **Choose your groups.** Two settings in `build_config.py` decide which groups exist:
@@ -199,7 +201,7 @@ The app is plain files with no server, so you can build your own copy for any re
    Add, remove or rename groups freely in either place. No other code changes are needed. A name in both lists is just a normal group.
 5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset locations in `SPOTS` if you want them; otherwise users add their own.
 6. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.
-7. **Quick list.** By default *Quick* and *Full* are the same list. To give a group a shorter Quick list, set `QUICK_LIMIT` in `build_config.py`, for example `{"Insects": 50}` (the first 50 alphabetically; Full is all of them). Use `{}` for none.
+7. **Quick list.** By default *Quick* and *Full* are the same list. To give a group a shorter Quick list, set `QUICK_LIMIT` in `build_config.py`, for example `{"Insects": 50}` (the first 50 alphabetically; Full is all of them). Use `{}` for none. In a location pack (`PACKS`), you can instead choose the Quick species yourself: add a `Quick` column to the CSV and put `1` beside each.
 8. **Test locally.** Run `python -m http.server` in the folder and open `http://localhost:8000`.
 9. **Publish.** Upload the whole folder to any static host over `https` (GitHub Pages, Netlify and similar). Do not leave out any file listed in `SHELL` in `sw.js`. Each site keeps its own data, so your version does not share anything with other copies.
 10. **After later changes**, rebuild and bump `CACHE` in `sw.js`, as above.

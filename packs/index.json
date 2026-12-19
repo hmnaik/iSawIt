@@ -17,13 +17,57 @@
   },
   {
    "id": "kaziranga-test",
-   "name": "Kaziranga National Park · Birds (test list)",
+   "name": "Kaziranga National Park · Birds",
    "country": "India",
-   "version": 2,
+   "version": 3,
    "file": "packs/kaziranga-test.json",
-   "bytes": 58100,
+   "bytes": 31689,
    "groups": {
     "Birds": 560
+   }
+  },
+  {
+   "id": "india-birds",
+   "name": "India · Birds",
+   "country": "India",
+   "version": 1,
+   "file": "packs/india-birds.json",
+   "bytes": 70655,
+   "groups": {
+    "Birds": 1307
+   }
+  },
+  {
+   "id": "uk-birds",
+   "name": "United Kingdom · Birds",
+   "country": "United Kingdom",
+   "version": 1,
+   "file": "packs/uk-birds.json",
+   "bytes": 32082,
+   "groups": {
+    "Birds": 607
+   }
+  },
+  {
+   "id": "germany-birds",
+   "name": "Germany · Birds",
+   "country": "Germany",
+   "version": 1,
+   "file": "packs/germany-birds.json",
+   "bytes": 29089,
+   "groups": {
+    "Birds": 549
+   }
+  },
+  {
+   "id": "italy-birds",
+   "name": "Italy · Birds",
+   "country": "Italy",
+   "version": 1,
+   "file": "packs/italy-birds.json",
+   "bytes": 26638,
+   "groups": {
+    "Birds": 495
    }
   }
  ]

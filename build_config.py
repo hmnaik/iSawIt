@@ -40,6 +40,11 @@ def load(pattern):
             out.append({"n": name, "c": common} if common else {"n": name})
     return sorted(out, key=lambda x: x["n"])
 
+def quick_marked(pattern):
+    """Species with anything in the CSV's optional Quick column."""
+    with open(glob.glob(pattern)[0], encoding="utf-8-sig", newline="") as f:
+        return {r["ScientificName"].strip() for r in csv.DictReader(f) if (r.get("Quick") or "").strip()}
+
 def load_groups(files):
     """Loads {group: CSV pattern}, then moves bats listed among the mammals into Bats."""
     data = {tx: load(p) for tx, p in files.items()}
@@ -68,12 +73,22 @@ print({k: len(v) for k, v in data.items()})
 # One pack = one place: {"schema": 1, "id", "name", "version", "groups": {group: {"quick": [...], "full": [...]}}}.
 # Quick and Full always both exist; they are the same list unless the group is in QUICK_LIMIT. Raise "version" when a pack's species change.
 # packs/index.json lists the packs (without species) so the app can offer a place picker without downloading every pack.
-# Each pack: files = {group: CSV pattern}; quick_limit = {group: N} makes Quick the first N species (otherwise Quick = Full).
+# Each pack: files = {group: CSV pattern}. Quick = the species marked in the CSV's Quick column; without marks, the first N species
+# if quick_limit = {group: N} names the group, else Quick = Full. The bird CSVs of the country packs come from fetch_birds.py.
+# Credit for them is in README "Species lists".
 PACKS = [
     {"id": "bci", "name": "STRI Panama (BCI)", "country": "Panama", "version": 2, "files": FILES, "quick_limit": QUICK_LIMIT},
-    # Test list: bird species recorded in a box around Kaziranga NP (GBIF occurrence records, English names from GBIF). Replace with a checked list.
-    {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds (test list)", "country": "India", "version": 2,
+    # "kaziranga-test" keeps its id: phones that have the pack know it by that.
+    {"id": "kaziranga-test", "name": "Kaziranga National Park · Birds", "country": "India", "version": 3,
      "files": {"Birds": "kaziranga_birds_test.csv"}, "quick_limit": {}},
+    {"id": "india-birds", "name": "India · Birds", "country": "India", "version": 1,
+     "files": {"Birds": "india_birds.csv"}, "quick_limit": {}},
+    {"id": "uk-birds", "name": "United Kingdom · Birds", "country": "United Kingdom", "version": 1,
+     "files": {"Birds": "uk_birds.csv"}, "quick_limit": {}},
+    {"id": "germany-birds", "name": "Germany · Birds", "country": "Germany", "version": 1,
+     "files": {"Birds": "germany_birds.csv"}, "quick_limit": {}},
+    {"id": "italy-birds", "name": "Italy · Birds", "country": "Italy", "version": 1,
+     "files": {"Birds": "italy_birds.csv"}, "quick_limit": {}},
 ]
 os.makedirs("packs", exist_ok=True)
 index = []
@@ -81,7 +96,9 @@ for p in PACKS:
     groups = {}
     for tx, full in load_groups(p["files"]).items():
         limit = p["quick_limit"].get(tx)
-        groups[tx] = {"quick": full[:limit] if limit else full, "full": full}
+        marked = quick_marked(p["files"][tx])
+        quick = [x for x in full if x["n"] in marked] if marked else full[:limit] if limit else full
+        groups[tx] = {"quick": quick, "full": full}
     pack = {"schema": 1, "id": p["id"], "name": p["name"], "country": p["country"], "version": p["version"], "groups": groups}
     path = "packs/%s.json" % p["id"]
     with open(path, "w", encoding="utf-8") as f:
