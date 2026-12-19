@@ -62,6 +62,8 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .ico{display:inline-flex;vertical-align:middle}
 .dlghead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .dlghead h2{margin:0}
+/* The title and Close stay in view while a long card scrolls (the offsets cancel .dialog's 16px padding). */
+.dialog>.dlghead{position:sticky;top:-16px;z-index:1;margin:-16px -16px 0;padding:16px 16px 12px;background:#fff}
 .notebar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--g);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
 .notebar div{flex:1;min-width:0}
 .notebar div b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.2}
