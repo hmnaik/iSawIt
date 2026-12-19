@@ -1551,8 +1551,8 @@ function renderSession(s) {
       renameOwn(s.listType, tx, it, n, c);
       save(); render();
     } });
-  const restoreAll = async () => {
-    if (!hiddenTotal() || !await ask(`Restore all ${hiddenTotal()} hidden species?`, 'Restore all')) return;
+  const restoreAll = () => {
+    if (!hiddenTotal()) return;
     delete db.hidden[hkey(s.listType)]; save(); drawList(); updateEditUi();
   };
 
@@ -1686,7 +1686,7 @@ function renderSession(s) {
       rename: 'Tap a species to rename it. Past sessions keep the old name.' }[view.edit];
     editBar.replaceChildren(...[
       h('small', {}, text),
-      view.edit === 'hide' && n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
+      view.edit === 'hide' && n ? h('button', { class: 'link ok', onclick: restoreAll }, 'Restore all') : null,
       view.edit === 'delete' && p ? h('button', { class: 'link danger', onclick: deletePicked }, `Delete ${p}`) : null,
       view.edit === 'delete' && !p && anyOwn(view.taxon) ? h('button', { class: 'link danger', onclick: deleteAllOwn }, 'Delete all') : null,
       h('button', { class: 'link', onclick: () => setEdit('') }, view.edit === 'delete' ? 'Cancel' : 'Done')].filter(Boolean));
