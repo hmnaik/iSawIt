@@ -516,7 +516,7 @@ function openImportDialog(onDone, target = 'custom') {
   const ov = h('div', { class: 'overlay' },
     h('div', { class: 'dialog' },
       h('h2', {}, target === 'place' ? `Import to ${placeName()}` : 'Import my list'),
-      target === 'place' ? h('p', { class: 'note' }, 'Adds species to this location only. Species already in its built-in list are skipped.') : null,
+      target === 'place' ? h('p', { class: 'note' }, 'Adds species to this region only. Species already in its built-in list are skipped.') : null,
       h('div', { class: 'importhead' }, h('b', {}, 'From a file'),
         h('button', { class: 'link', onclick: () => { saveFile(new Blob([listTemplate()], { type: 'text/csv' }), 'isawit_list_template.csv'); say('Downloading isawit_list_template.csv. Replace the examples with your own species.'); } }, 'Download template')),
       h('label', {}, file),
@@ -973,7 +973,7 @@ const GUIDE = [
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
   { title: 'Species lists', blocks: [
-    { ul: ['**Locations** are downloadable species lists. Each has a **Quick** list (shorter, where offered) and a **Full** list. **Import** and **Export** manage the species you add to a location.',
+    { ul: ['**Regions** are downloadable species lists. Each has a **Quick** list (shorter, where offered) and a **Full** list. **Import** and **Export** manage the species you add to a region.',
       '**My list** is your own list, with species or individual labels (for example "Monkey 1"). **Download template** helps with batch import.',
       '**Download PDF** has a tip for managing several of your own lists.'] },
     { h: 'Add and change' },
@@ -1099,7 +1099,7 @@ function openGuide() {
 // ---------- place card: download, use, update and remove locations ----------
 function openPlaces(onClose) {
   if (document.querySelector('.placesbox')) return;
-  let index = null, status = 'Looking for locations…', busy = '';
+  let index = null, status = 'Looking for regions…', busy = '';
   const body = h('div', { class: 'placelist' });
   const close = () => { ov.remove(); onClose && onClose(); };
   const fail = text => notify(text);
@@ -1122,9 +1122,9 @@ function openPlaces(onClose) {
     const newer = !!(mine && index && p.version > mine.version && p.file);
     const act = (label, fn, cls) => h('button', { class: cls || 'link', disabled: !!busy, onclick: fn }, here ? 'Please wait…' : label);
     const buttons = !mine
-      ? [act('Download', () => run(p.id, async () => { await downloadPack(p); }, 'Could not download this location. Check your connection and try again.'), 'link dl')]
-      : [on ? h('span', { class: 'inuse' }, '✓ In use') : act('Use', () => run(p.id, () => usePack(p.id), 'This location could not be opened. Download it again.')),
-        newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this location. Check your connection and try again.')) : null,
+      ? [act('Download', () => run(p.id, async () => { await downloadPack(p); }, 'Could not download this region. Check your connection and try again.'), 'link dl')]
+      : [on ? h('span', { class: 'inuse' }, '✓ In use') : act('Use', () => run(p.id, () => usePack(p.id), 'This region could not be opened. Download it again.')),
+        newer ? act('Update', () => run(p.id, () => downloadPack(p, db.packs.active === p.id), 'Could not update this region. Check your connection and try again.')) : null,
         act('Remove', async () => {
           const mine = Object.values(db.added[p.id] || {}).reduce((n, l) => n + l.length, 0);
           const text = `Remove ${p.name} from this phone? Your sessions are not affected, and you can download it again later.`;
@@ -1133,7 +1133,7 @@ function openPlaces(onClose) {
             ? await dialogBox({ text: `${text}\n\nYou added ${mine} species to it. Keep them, or delete them too?`, ok: 'Remove, keep my additions', alt: 'Remove and delete my additions', cancel: true })
             : (await ask(text, 'Remove', true)) ? true : null;
           if (!how) return;
-          run(p.id, async () => { await removePack(p.id); if (how === 'alt') dropAdditions(p.id); }, 'Could not remove this location.');
+          run(p.id, async () => { await removePack(p.id); if (how === 'alt') dropAdditions(p.id); }, 'Could not remove this region.');
         }, 'link del')];
     return h('div', { class: 'row place' },
       h('div', {}, h('b', {}, p.name),
@@ -1145,17 +1145,17 @@ function openPlaces(onClose) {
     body.replaceChildren(...[
       status ? h('p', { class: 'note' }, status) : null,
       ...groups.flatMap(g => [h('h3', {}, g.c), ...g.list.map(rowFor)]),
-      !groups.length && !status ? h('p', { class: 'note' }, 'No locations to show.') : null].filter(Boolean));
+      !groups.length && !status ? h('p', { class: 'note' }, 'No regions to show.') : null].filter(Boolean));
   }
   const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov && !busy) close(); } },
-    h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Locations' },
-      h('div', { class: 'dlghead' }, h('h2', {}, 'Locations'), h('button', { class: 'link', onclick: () => !busy && close() }, 'Close')),
-      h('p', { class: 'note' }, 'A location gives you the Quick and Full lists for one place. It is saved on this phone and works offline. The species you add are kept for each location. My list is separate and never changes.'),
+    h('div', { class: 'dialog placesbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Regions' },
+      h('div', { class: 'dlghead' }, h('h2', {}, 'Regions'), h('button', { class: 'link', onclick: () => !busy && close() }, 'Close')),
+      h('p', { class: 'note' }, 'A region gives you the Quick and Full lists for one area. It is saved on this phone and works offline. The species you add are kept for each region. My list is separate and never changes.'),
       body));
   document.body.append(ov);
   draw();
   fetchPackIndex().then(list => { index = list; status = ''; draw(); },
-    () => { status = 'Cannot reach the list of locations. Showing what is on this phone.'; draw(); });
+    () => { status = 'Cannot reach the list of regions. Showing what is on this phone.'; draw(); });
 }
 
 // ---------- views ----------
@@ -1208,8 +1208,8 @@ function renderHome() {
   const listRadioFull = h('input', { type: 'radio', name: 'listtype', value: 'full', checked: packList === 'full' });
   const redraw = () => { keep(); render(); };
   const placeBtn = legacyLists() ? null
-    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change' : 'Download a location');
-  if (placeBtn && hasPlace) placeBtn.setAttribute('aria-label', 'Change location');
+    : h('button', { class: 'placebtn', onclick: () => openPlaces(redraw) }, hasPlace ? 'Change' : 'Download a region');
+  if (placeBtn && hasPlace) placeBtn.setAttribute('aria-label', 'Change region');
   const placePanel = h('div', { class: 'listpanel' }, hasPlace ? [
     h('b', {}, legacyLists() ? 'Built-in list' : packInfo().name),
     h('div', { class: 'placerow' },
@@ -1220,9 +1220,9 @@ function renderHome() {
       h('div', { class: 'ends' },
         h('button', { class: 'link', onclick: () => openImportDialog(redraw, 'place') }, icon('import'), ' Import'),
         h('button', { class: 'link', onclick: exportPlaceList }, icon('export'), ' Export'))),
-    h('small', {}, 'Import and export cover only the species you added to this location.')
+    h('small', {}, 'Import and export cover only the species you added to this region.')
   ] : [
-    h('p', { class: 'note' }, 'Download the species list for your location. It works offline afterwards.'),
+    h('p', { class: 'note' }, 'Download the species list for your region. It works offline afterwards.'),
     placeBtn
   ]);
   const myPanel = h('div', { class: 'listpanel' },
@@ -1233,7 +1233,7 @@ function renderHome() {
         h('button', { class: 'link', onclick: exportMyList }, icon('export'), ' Export'))));
   const listPicker = h('div', { class: 'listbox' },
     h('div', { class: 'sides' },
-      h('label', { class: 'chk' }, listRadioPlace, 'Location'),
+      h('label', { class: 'chk' }, listRadioPlace, 'Region'),
       h('label', { class: 'chk' }, listRadioCustom, 'My list')),
     placePanel, myPanel);
   const syncLists = () => {
@@ -1279,7 +1279,7 @@ function renderHome() {
     if (!observer) { obs.focus(); return notify('Enter your name.').then(() => obs.focus()); }
     if (!spotSel.value) return notify('Select a spot.');
     const chosenListType = chosenList();
-    if (chosenListType !== 'custom' && !hasPlace) return notify('Download a location first, or choose My list.');
+    if (chosenListType !== 'custom' && !hasPlace) return notify('Download a region first, or choose My list.');
     const chosenNameMode = nameRadioCommon.checked ? 'common' : 'latin';
     const existingIds = new Set(db.sessions.map(x => x.id));
     const s = { id: sessionId(observer, existingIds), observer, spot: spotSel.value, listType: chosenListType, nameMode: chosenNameMode,
@@ -1528,7 +1528,7 @@ function renderSession(s) {
     if (!n) return;
     const names = view.picked.map(p => labelOf(data[p.tx].find(x => x.n === p.n), mode));
     const what = n <= 5 ? names.join(', ') : `${names.slice(0, 4).join(', ')} and ${n - 4} more`;
-    if (!await ask(`Delete ${n} species from ${isCustom ? 'My list' : 'the species you added to this location'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
+    if (!await ask(`Delete ${n} species from ${isCustom ? 'My list' : 'the species you added to this region'}?\n\n${what}\n\nPast sessions keep their records.`, 'Delete', true)) return;
     for (const p of view.picked) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1539,7 +1539,7 @@ function renderSession(s) {
     // As with a single Delete, a species with records in this session stays.
     const all = own.filter(p => !s.events.some(e => isSighting(e, p.n, p.tx))), kept = own.length - all.length;
     if (!all.length) return notify(`Nothing to delete: all your species in ${tx} have records in this session. Tap Cancel, then − to remove their records.`);
-    if (!await ask(`Delete ${kept || all.length === 1 ? '' : 'all '}${all.length} species in ${tx} from ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
+    if (!await ask(`Delete ${kept || all.length === 1 ? '' : 'all '}${all.length} species in ${tx} from ${isCustom ? 'My list' : 'the species you added to this region'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };

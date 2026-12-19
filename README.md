@@ -45,10 +45,10 @@ Tap **Start session**. Allow location access (precise, if your phone asks) so th
 
 ### Choosing a species list
 There are two separate lists on the start screen.
-- The **Species list** card has two choices, **Location** (left, preselected on a new phone) and **My list** (right). Only the controls of the chosen one are shown.
-- **Location:** the species list of one place, with a **Quick list** and a **Full list**. A new phone has none: tap **Download a location**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a location is on the phone, the button on the left of **Import** and **Export** reads **Change**. The card it opens lists the available locations by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a location never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Below the Quick and Full choice are **Import** and **Export**: they cover only the species *you added* to that location (the built-in list always comes from the download, so it is never exported). Each location has its own additions and its own hidden species; export gives a file named after the location. Places available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
-- **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change location. Species you add to My list do not appear in a location, and the reverse.
-- A location needs internet once (to download); counting needs none. Offline phones that already have a location keep working.
+- The **Species list** card has two choices, **Region** (left, preselected on a new phone) and **My list** (right). Only the controls of the chosen one are shown.
+- **Region:** the species list of one place, with a **Quick list** and a **Full list**. A new phone has none: tap **Download a region**, pick your place and wait a moment. It is saved on the phone and works offline afterwards. Once a region is on the phone, the button on the left of **Import** and **Export** reads **Change**. The card it opens lists the available regions by country, with **Download**, **Use**, **Update** (when a newer version exists) and **Remove**. Removing a region never touches your sessions, and if you added species to it, you choose between **Remove, keep my additions** (they come back if you download it again) and **Remove and delete my additions**. Below the Quick and Full choice are **Import** and **Export**: they cover only the species *you added* to that region (the built-in list always comes from the download, so it is never exported). Each region has its own additions and its own hidden species; export gives a file named after the region. Regions available now: Barro Colorado Island (Panama), where the Insects Quick list holds only 50 species, as a test.
+- **My list (build your own):** yours, for anywhere. It starts empty. You add only the species you want, and they are kept for all future sessions. It does not change when you change region. Species you add to My list do not appear in a region, and the reverse.
+- A region needs internet once (to download); counting needs none. Offline phones that already have a region keep working.
 
 ### Recording sightings
 - Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
@@ -88,7 +88,7 @@ Tap **+** next to the search box, or **+ Add species not in list** (**+ Add spec
 - In a Custom session you can choose another group at the top of the form. The first species in a group creates its tab.
 - In Quick and Full, a name that is already in the built-in lists counts that species instead of creating a duplicate.
 - The species is counted once straight away. Tap it later for more.
-- In Quick and Full, added species are kept for that location's future Quick and Full sessions. In My list, they are kept in your list.
+- In Quick and Full, added species are kept for that region's future Quick and Full sessions. In My list, they are kept in your list.
 
 ### Importing and exporting My list
 Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT file, or type or paste species into the box. **Download template** saves an example file on your device, with the header and one example for every allowed group. Replace the examples with your own species.
@@ -124,7 +124,7 @@ Good to know:
 - **✕** in the top right corner of a session deletes it and its voice notes from the app. Files you already exported stay on your device.
 - **Delete all** deletes all finished sessions and their voice notes after one confirmation. Your My list, spots, hidden species and settings stay.
 
-**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded locations, the species you added to them and your hidden species.
+**Export after every session.** Data lives only in your browser. Clearing the browser's site data, uninstalling the app or switching device erases your sessions, voice notes, your My list, your downloaded regions, the species you added to them and your hidden species.
 
 ### CSV columns
 | Column | Meaning |
@@ -138,7 +138,7 @@ Good to know:
 | `common_name` | Common name, if known, as it was when the sighting was recorded (older sightings: as it is at export) |
 | `name_mode` | Whether the observer viewed `common` or `latin` names when the sighting was recorded |
 | `count` | Always 1: one row per individual |
-| `species_source` | Where the species came from: `quick` or `full` (on the location's list), `custom` (My list) or `new` (added by hand). Saved at the tap; for sightings made with older versions it is worked out at export from the location chosen then |
+| `species_source` | Where the species came from: `quick` or `full` (on the region's list), `custom` (My list) or `new` (added by hand). Saved at the tap; for sightings made with older versions it is worked out at export from the region chosen then |
 | `timestamp_utc`, `timestamp_local` | When the tap happened |
 | `accuracy_m` | The phone's estimated position error, in metres |
 | `gps_age_s` | Seconds between the position and the tap. Large values mean an old position: filter them out if you need accuracy |
@@ -194,16 +194,16 @@ The app is plain files with no server, so you can build your own copy for any re
 
    - `ScientificName` is what gets recorded in the CSV export. Use two words (genus species). Names with three or more words, such as subspecies, are skipped. Duplicates are skipped.
    - `CommonName` is optional. Leave it empty and the app shows the scientific name.
-   - Save as UTF-8. Other columns are ignored, except `Quick` in location packs (see step 7).
+   - Save as UTF-8. Other columns are ignored, except `Quick` in region packs (see step 7).
    - Every group you list in step 4 needs a matching file.
 3. **Optional files.** Replace `common_names_extra.csv` (same two columns) with your own fill-in common names, or empty it down to the header. The `TYPOS` line in `build_config.py` fixes one BCI spelling and is harmless to leave.
 4. **Choose your groups.** Two settings in `build_config.py` decide which groups exist:
    - `FILES` maps each group to a CSV filename pattern. These are the groups with built-in data, and they become the tabs in Quick and Full. For example `{"Birds": "Birds*.csv", "Reptiles": "Reptiles*.csv"}` gives two tabs.
    - `EXTRA_GROUPS` lists more group names that the Custom list import accepts although you ship no data for them (default: Butterflies, Plants, Fish, Amphibians, Reptiles). A user's Custom list shows such a group only after they add species to it.
    Add, remove or rename groups freely in either place. No other code changes are needed. A name in both lists is just a normal group.
-5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset locations in `SPOTS` if you want them; otherwise users add their own.
+5. **Set the app name and spots (optional).** Change `"title"` in `build_config.py` and `name`/`short_name` in `manifest.json`. Put preset spots in `SPOTS` if you want them; otherwise users add their own.
 6. **Build.** Run `python build_config.py`. It prints the number of species per group and writes `config.json`.
-7. **Quick list.** By default *Quick* and *Full* are the same list. To give a group a shorter Quick list, set `QUICK_LIMIT` in `build_config.py`, for example `{"Insects": 50}` (the first 50 alphabetically; Full is all of them). Use `{}` for none. In a location pack (`PACKS`), you can instead choose the Quick species yourself: add a `Quick` column to the CSV and put `1` beside each.
+7. **Quick list.** By default *Quick* and *Full* are the same list. To give a group a shorter Quick list, set `QUICK_LIMIT` in `build_config.py`, for example `{"Insects": 50}` (the first 50 alphabetically; Full is all of them). Use `{}` for none. In a region pack (`PACKS`), you can instead choose the Quick species yourself: add a `Quick` column to the CSV and put `1` beside each.
 8. **Test locally.** Run `python -m http.server` in the folder and open `http://localhost:8000`.
 9. **Publish.** Upload the whole folder to any static host over `https` (GitHub Pages, Netlify and similar). Do not leave out any file listed in `SHELL` in `sw.js`. Each site keeps its own data, so your version does not share anything with other copies.
 10. **After later changes**, rebuild and bump `CACHE` in `sw.js`, as above.
