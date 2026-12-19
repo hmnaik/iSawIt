@@ -90,10 +90,10 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .sp.edit.picked .tap b{color:var(--red);font-size:22px}
 .tap:disabled{color:inherit;cursor:default}
 .sp.dim{opacity:.5;border-style:dashed}
-.editbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;align-items:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--g2);border-top:2px solid var(--g);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+.editbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;align-items:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--g2);border-top:2px solid var(--g);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
 .editbar button{flex:none;min-height:48px;background:#fff}
 .link.danger,.editbar .danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
-.editbar small{flex:1}
+.editbar small{flex:1 0 100%}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
 .dialog{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
 .overlay.top{align-items:center;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:40vh;padding-bottom:40svh}

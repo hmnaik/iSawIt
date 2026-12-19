@@ -103,7 +103,7 @@ Select **My list** on the start screen, then tap **Import**. Choose a CSV/TXT fi
 ### Hide, Delete and Rename
 These buttons are at the bottom of the species list. While you use one, a bar at the bottom of the screen says what to do; **Done** or **Cancel** returns to recording.
 - **Hide:** tap a species to hide it. Tap it again to show it. **Restore all** brings every hidden species back. Nothing is deleted. Hiding is remembered separately for Quick, Full and My list.
-- **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records. **Delete all Bats** (named after the open tab, shown while nothing is selected) removes every species you added in that group only, after one confirmation; species with records in the current session are kept. Built-in species are never removed.
+- **Delete:** tap one or more species, then **Delete 5** (the number you selected) and confirm once. This removes them permanently from your list. Past sessions keep their records. **Delete all** (shown while nothing is selected) removes every species you added in the open tab only, after one confirmation; species with records in the current session are kept. Built-in species are never removed.
 - **Rename:** tap a species, correct its names and tap **Save**. The sightings of the current session get the new name too. Past sessions keep the old name.
 
 Good to know:
@@ -138,7 +138,7 @@ Good to know:
 | `common_name` | Common name, if known, as it was when the sighting was recorded (older sightings: as it is at export) |
 | `name_mode` | Whether the observer viewed `common` or `latin` names when the sighting was recorded |
 | `count` | Always 1: one row per individual |
-| `species_source` | Where the species came from: the list, the other list, `custom` or `new` (added by hand) |
+| `species_source` | Where the species came from: `quick` or `full` (on the location's list), `custom` (My list) or `new` (added by hand). Saved at the tap; for sightings made with older versions it is worked out at export from the location chosen then |
 | `timestamp_utc`, `timestamp_local` | When the tap happened |
 | `accuracy_m` | The phone's estimated position error, in metres |
 | `gps_age_s` | Seconds between the position and the tap. Large values mean an old position: filter them out if you need accuracy |

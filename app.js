@@ -324,7 +324,7 @@ function buildCsv(sessions) {
     const listType = s.listType || 'quick';
     for (const e of s.events) {
       rows.push([s.id, s.observer, s.spot, listType, e.lat ?? '', e.lng ?? '', s.start, s.end || '', e.tx, e.sp, eventSpecies(e).c, e.m || s.nameMode || 'latin', 1,
-        speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
+        e.src || speciesSource(e.tx, e.sp, listType), e.t, localStamp(e.t),
         e.acc ?? '', e.age ?? '', s.lat ?? '', s.lng ?? '',
         obsId(s, e), e.note ? noteFile(e) : '', CSV_SCHEMA]);
     }
@@ -607,7 +607,8 @@ function stampEvent(e, fix) {
 }
 function newEvent(s, it, tx) {
   s.seq = (s.seq || s.events.length) + 1;   // k: number of the sighting within its session, never reused
-  const e = { k: s.seq, t: new Date().toISOString(), sp: it.n, c: it.c || (knownSpecies(tx, it.n) || {}).c || '', tx };
+  const e = { k: s.seq, t: new Date().toISOString(), sp: it.n, c: it.c || (knownSpecies(tx, it.n) || {}).c || '', tx,
+    src: speciesSource(tx, it.n, s.listType || 'quick') };   // saved now: the location chosen at export may be another one
   if (gps.fix) stampEvent(e, gps.fix);
   if (!gps.fix || Date.now() - gps.fix.at > GPS_FRESH) gps.waiting.push(e);
   return e;
@@ -1536,7 +1537,7 @@ function renderSession(s) {
     // As with a single Delete, a species with records in this session stays.
     const all = own.filter(p => !s.events.some(e => isSighting(e, p.n, p.tx))), kept = own.length - all.length;
     if (!all.length) return notify(`Nothing to delete: all your species in ${tx} have records in this session. Tap Cancel, then − to remove their records.`);
-    if (!await ask(`Delete ${kept || all.length === 1 ? '' : 'all '}${all.length} species in ${tx} from ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, kept ? `Delete ${all.length}` : `Delete all ${tx}`, true)) return;
+    if (!await ask(`Delete ${kept || all.length === 1 ? '' : 'all '}${all.length} species in ${tx} from ${isCustom ? 'My list' : 'the species you added to this location'}? ${kept ? `${kept} with records in this session will be kept. ` : ''}Built-in species are not affected. Past sessions keep their records. This cannot be undone.`, 'Delete all', true)) return;
     for (const p of all) deleteOwn(s.listType, p.tx, p.n);
     save(); setEdit('');
   };
@@ -1695,7 +1696,7 @@ function renderSession(s) {
       h('small', {}, text),
       view.edit === 'hide' && n ? h('button', { class: 'link', onclick: restoreAll }, 'Restore all') : null,
       view.edit === 'delete' && p ? h('button', { class: 'link danger', onclick: deletePicked }, `Delete ${p}`) : null,
-      view.edit === 'delete' && !p && anyOwn(view.taxon) ? h('button', { class: 'link danger', onclick: deleteAllOwn }, `Delete all ${view.taxon}`) : null,
+      view.edit === 'delete' && !p && anyOwn(view.taxon) ? h('button', { class: 'link danger', onclick: deleteAllOwn }, 'Delete all') : null,
       h('button', { class: 'link', onclick: () => setEdit('') }, view.edit === 'delete' ? 'Cancel' : 'Done')].filter(Boolean));
   };
 
