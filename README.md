@@ -80,7 +80,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 **Privacy:** the microphone is on only while the bar is red. Notes stay in this browser's storage on your device and are never uploaded; they leave the app only when you export them. They are not encrypted, and a recording may include other people's voices.
 
 ### Adding a species that isn't listed
-Tap **+ Add species not in list** (or **+ Add species to my list** in a Custom session) at the bottom of the list. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
+Tap **+** next to the search box, or **+ Add species not in list** (**+ Add species to my list** in a Custom session) at the bottom of the list. A name typed in the search box is filled in for you. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you switch to Latin names. It is then upright instead of *italic*, so you can see what is missing.
