@@ -56,13 +56,13 @@ function h(tag, attrs, ...kids) {
 // The app's own pop-ups: the browser's alert/confirm/prompt put the site address on top.
 // notify = message, ask = question (true/false), askText = text entry (string, '' if cancelled).
 // check(value) returns null if the entry is fine, or { shown, fix }: the box stays open, shows "shown – Invalid entry." in red and puts fix in the field.
-function dialogBox({ text, ok = 'OK', cancel, danger, input, alt, note, check }) {
+function dialogBox({ text, ok = 'OK', cancel, danger, input, numeric, alt, note, check }) {
   const open = [...document.querySelectorAll('.ask')];
   // A second question (double tap) is dropped, and the same message is not stacked.
   if (cancel ? open.length : open.some(o => o.dataset.text === text)) return Promise.resolve(null);
   return new Promise(done => {
     const born = Date.now();
-    const field = input ? h('input', { type: 'text', 'aria-label': text, autocomplete: 'off', enterkeyhint: 'done' }) : null;
+    const field = input ? h('input', { type: 'text', 'aria-label': text, autocomplete: 'off', enterkeyhint: 'done', inputmode: numeric ? 'numeric' : null }) : null;
     const close = value => { ov.remove(); done(value); };
     let err = null;
     const submit = ev => {
@@ -1461,6 +1461,7 @@ function renderSession(s) {
   const removeAsk = async it => {
     const have = countOf(it.n);
     const v = (await askText('Remove extra counts?', 'Remove', {
+      numeric: true,
       note: `Current count: ${have}. Newest entries are removed first.`,
       check: t => {
         const txt = t.trim(), n = Number(txt);
@@ -1475,6 +1476,7 @@ function renderSession(s) {
   // Group size: the typed number is the whole group, and the tap just made counts as its first member.
   const addGroup = async e => {
     const v = (await askText('How many in this group?', 'Set', {
+      numeric: true,
       note: 'The one you just counted is included.',
       check: t => {
         const txt = t.trim(), n = Number(txt);
@@ -1701,7 +1703,12 @@ function renderSession(s) {
   };
 
   const tabs = h('div', { class: 'tabs' }, taxa.map(tx =>
-    h('button', { class: tx === view.taxon ? 'on' : '', onclick: () => { view.taxon = tx; render(); } }, tx)));
+    h('button', { class: tx === view.taxon ? 'on' : '', onclick: () => {
+      const x = tabs.scrollLeft;
+      view.taxon = tx; render();
+      document.querySelector('.tabs').scrollLeft = x;   // the new tab row stays where it was swiped to
+      window.scrollTo(0, 0);                            // and the new group starts at its first species
+    } }, tx)));
 
   const search = h('input', { type: 'search', placeholder: 'Search species', enterkeyhint: 'search', value: view.q,
     oninput: e => { view.q = e.target.value; drawList(); } });
@@ -1719,13 +1726,13 @@ function renderSession(s) {
   };
 
   root.replaceChildren(
-    // Header and search stay on screen while a long list scrolls; the group tabs scroll away.
+    // Header, search and group tabs stay on screen while a long list scrolls.
     h('div', { class: 'topbar' },
       h('header', { class: 'sticky' },
         h('div', {}, h('b', {}, s.spot), h('small', {}, s.observer), stats, gpsInfo),
         h('button', { class: 'end', onclick: end }, 'End')),
-      h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen'))),
-    tabs,
+      h('div', { class: 'tools' }, search, h('label', { class: 'chk' }, seen, 'Seen')),
+      tabs),
     list,
     editBar,
     bar);
