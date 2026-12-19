@@ -1686,7 +1686,7 @@ function renderSession(s) {
     if (!view.edit) return;
     const n = hiddenTotal(), p = view.picked.length;
     const text = { hide: `Tap a species to hide it or show it again.${n ? ` ${n} hidden.` : ''}`,
-      delete: 'Tap the species you want to delete.',
+      delete: 'Tap the species you want to delete.' + ((data[view.taxon] || []).some(it => isOwn(view.taxon, it.n) && countOf(it.n) > 0) ? ' Counted ones: remove records with − first.' : ''),
       rename: 'Tap a species to rename it. Past sessions keep the old name.' }[view.edit];
     editBar.replaceChildren(...[
       h('small', {}, text),
