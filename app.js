@@ -693,6 +693,7 @@ const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEa
 
 let noteEv = null;             // sighting shown in the note bar (the latest tap)
 let groupedEv = null;          // sighting whose group size was already set (the × button then hides)
+const FULL_SHOWN = 30;          // most Full-list matches shown under a Quick search
 const BAR_MS = 120000;         // the bar (voice note, ×N) goes this long after the tap
 let rec = null;                // recording in progress
 let saving = null;             // promise while a stopped recording is being written
@@ -1724,6 +1725,17 @@ function renderSession(s) {
       cards[it.n] = { card, count, minus };
       return card;
     });
+    // Nothing in Quick: offer matches from the Full list. A tap counts it and gives it a card in Quick from then on (see saveSpecies).
+    const tx = view.taxon;
+    const more = nodes.length || !q || isCustom || s.listType === 'full' || view.edit || view.seenOnly ? []
+      : baseListFor(tx, 'full').map(norm).filter(it => fold(labelOf(it, mode)).includes(q) && !(data[tx] || []).some(x => sameText(x.n, it.n)))
+        .sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
+    if (more.length) {
+      nodes.push(h('p', { class: 'empty' }, 'Not in the Quick list. From the full list:'),
+        ...more.slice(0, FULL_SHOWN).map(it => h('div', { class: 'sp' },
+          h('button', { class: 'tap', onclick: () => saveSpecies(tx, it.c || '', it.n) }, nameEl('span', it, mode)))));
+      if (more.length > FULL_SHOWN) nodes.push(h('p', { class: 'empty' }, `${more.length - FULL_SHOWN} more. Type more letters to narrow the search.`));
+    }
     if (!nodes.length) {
       nodes.push(h('p', { class: 'empty' }, view.edit && !q && !view.seenOnly ? 'You have not added any species to this group.' : view.seenOnly ? 'Nothing recorded in this group yet.'
         : (isCustom && !q ? 'My list is empty for this group. Add your first species below.' : 'No match.')));
