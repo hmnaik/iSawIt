@@ -908,9 +908,9 @@ function openExport(s) {   // s = a finished session, or null for all of them (n
     if (missing) notify(`${missing} voice note${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} not in the export.`);
   };
   const update = () => {
-    saveBtn.disabled = busy || !!(s && !ready);
+    saveBtn.disabled = busy;   // not while the file is being made: that made the button flicker (doExport makes it if needed)
     saveBtn.textContent = busy ? 'Preparing…' : 'Export';
-    if (shareBtn) shareBtn.disabled = !(ready && canSend(...types[kind]));
+    if (shareBtn) shareBtn.disabled = busy || !canSend(...types[kind]);   // a tap before the file is ready does nothing
   };
   // One session: the file is made as soon as it is chosen, because a phone only shares straight after a tap.
   const prepare = async () => {
@@ -1811,7 +1811,7 @@ function renderSession(s) {
     } }, tx)));
 
   const search = h('input', { type: 'search', placeholder: 'Search species', enterkeyhint: 'search', value: view.q,
-    oninput: e => { view.q = e.target.value; drawList(); } });
+    oninput: e => { view.q = e.target.value; drawList(); window.scrollTo(0, 0); } });   // results start at the top; the search bar does not move
   // The Observed chip: shows only species with a sighting in this session.
   const seen = h('button', { class: 'chip', type: 'button', onclick: () => { view.seenOnly = !view.seenOnly; syncSeen(); drawList(); } }, 'Observed');
   const syncSeen = () => { seen.classList.toggle('on', view.seenOnly); seen.setAttribute('aria-pressed', String(view.seenOnly)); };

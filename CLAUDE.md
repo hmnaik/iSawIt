@@ -39,7 +39,7 @@ First run, bar and search (2026-12-21, branches `group-count-time`, `licence-car
 - ×N copies the tap's time and position. The voice note / ×N bar goes 2 minutes after the tap (`BAR_MS`), unless recording or playing.
 - Licence card (`showLicence`, `db.licenceOk`; raise `LICENCE` only if the terms change), then for users without sessions the setup (`showSetup`, `db.tourDone`): install or skip on phones, name, spot, species list. The **Help** button is now **How to use**; the welcome card is gone (this supersedes the Welcome card entry above).
 - Search matches only the name shown. In Quick it also lists Full matches below (`FULL_SHOWN` = 30); a tap gives the species a card in Quick (`saveSpecies`).
-- Still open: typing in the search bar after scrolling down makes the page jump.
+- Branch `open-bugs` (2026-12-21, phone test pending): search scrolls to the top while typing; space under the tabs; Regions card has a fixed minimum height; export buttons no longer flicker.
 
 Open items:
 - Real insect Quick list (now 50 species spread over the families by `quick_pick`, still not a chosen list).
