@@ -693,8 +693,7 @@ const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEa
 
 let noteEv = null;             // sighting shown in the note bar (the latest tap)
 let groupedEv = null;          // sighting whose group size was already set (the × button then hides)
-const GROUP_MS = 60000;        // the × button is offered this long after the tap
-const canGroup = e => groupedEv !== e && Date.now() - new Date(e.t) < GROUP_MS;
+const BAR_MS = 120000;         // the bar (voice note, ×N) goes this long after the tap
 let rec = null;                // recording in progress
 let saving = null;             // promise while a stopped recording is being written
 let refreshBar = () => {};     // set by renderSession
@@ -969,7 +968,7 @@ const GUIDE = [
     { ol: ['Enter the **observer** name.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
       'Tap **Start session** and wait for a GPS fix (for example **GPS ±6 m**).'] },
-    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note. Press **×N** within a minute to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
+    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note, or **×N** to add several individuals at once (both for 2 minutes after a tap). Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1569,14 +1568,15 @@ function renderSession(s) {
   const recTime = h('span', {});
   const tickBar = () => {
     if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`;
-    const mult = bar.querySelector('.mult');
-    if (mult && noteEv && !canGroup(noteEv)) mult.remove();
+    if (noteEv && bar.style.display !== 'none' && !barAlive(noteEv)) refreshBar();
   };
+  // Recording or playing keeps the bar until it is finished.
+  const barAlive = e => Date.now() - new Date(e.t) < BAR_MS || !!(rec && rec.e === e) || !!(playing && playing.id === obsId(s, e));
   refreshBar = () => {
-    updateFab();
     const e = noteEv;
-    const show = !!e && !view.edit;
+    const show = !!e && !view.edit && barAlive(e);
     bar.style.display = show ? '' : 'none';
+    updateFab();
     if (!show) return;
     const id = obsId(s, e), on = rec && rec.e === e, play = playing && playing.id === id;
     const btn = (cls, aria, fn, kid) => h('button', { class: cls, 'aria-label': aria, onclick: fn }, kid);
@@ -1592,7 +1592,7 @@ function renderSession(s) {
       on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
       h('div', {}, nameEl('b', eventSpecies(e), mode),
         h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
-      !on && canGroup(e) ? btn('mult', 'Set group size', () => addGroup(e), '×N') : null,
+      !on && groupedEv !== e ? btn('mult', 'Set group size', () => addGroup(e), '×N') : null,
       on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
         : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
           : canRecord() ? btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic')) : null].filter(Boolean));
@@ -1731,7 +1731,7 @@ function renderSession(s) {
 
   // Floating "Edit list" button: one tap opens Hide, Delete, Rename and Switch. Above the voice-note bar while that shows; hidden while the edit bar is showing.
   const fab = h('button', { class: 'fab', onclick: openEditMenu }, 'Edit list');
-  function updateFab() { fab.hidden = !!view.edit; fab.classList.toggle('raised', !!noteEv); }
+  function updateFab() { fab.hidden = !!view.edit; fab.classList.toggle('raised', !!noteEv && bar.style.display !== 'none'); }
   function openEditMenu() {
     if (document.querySelector('.editmenu')) return;
     const close = () => ov.remove();
