@@ -40,6 +40,7 @@ First run, bar and search (2026-12-21, branches `group-count-time`, `licence-car
 - Licence card (`showLicence`, `db.licenceOk`; raise `LICENCE` only if the terms change), then for users without sessions the setup (`showSetup`, `db.tourDone`): install or skip on phones, name, spot, species list. The **Help** button is now **How to use**; the welcome card is gone (this supersedes the Welcome card entry above).
 - Search matches only the name shown. In Quick it also lists Full matches below (`FULL_SHOWN` = 30); a tap gives the species a card in Quick (`saveSpecies`).
 - Fixed 2026-12-21 (branch `open-bugs`, merged; phone-tested OK by the user): search scrolls to the top while typing; space under the tabs; Regions card has a fixed minimum height; export buttons no longer flicker.
+- Common-name suggestions (branch `name-suggest`, merged 2026-12-21): `offer` in `openSpeciesForm` lists up to 5 built-in species of the group (active region) from 2 letters; a tap fills both names.
 
 Open items:
 - Real insect Quick list (now 50 species spread over the families by `quick_pick`, still not a chosen list).
