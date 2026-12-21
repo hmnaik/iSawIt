@@ -1032,7 +1032,7 @@ const LICENCE = 1;
 function showLicence() {
   if (db.licenceOk === LICENCE || document.querySelector('.licencebox')) return;
   const mail = ['hello', 'isawit.app'].join('@');
-  const agree = () => { db.licenceOk = LICENCE; save(); ov.remove(); };
+  const agree = () => { db.licenceOk = LICENCE; save(); ov.remove(); showSetup(); };
   const box = h('div', { class: 'dialog aboutbox licencebox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Free for noncommercial use', tabindex: '-1' },
     h('h2', {}, 'Free for noncommercial use'),
     h('p', {}, 'Including research, education, conservation and personal use. Commercial use needs a licence: ', h('a', { href: 'mailto:' + mail }, mail)),
@@ -1042,6 +1042,88 @@ function showLicence() {
   const ov = h('div', { class: 'overlay' }, box);
   document.body.append(ov);
   box.focus();
+}
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPadOS calls itself a Mac
+const isInstalled = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+// First-run setup, only for someone without sessions: install or skip (phones), then name, spot and species list.
+// Everything it asks for can be changed on the start screen.
+function showSetup() {
+  if (db.tourDone || document.querySelector('.tourbox')) return;
+  if (db.sessions.length) { db.tourDone = true; save(); return; }
+  // Android can only offer the button if the browser has said that installing is possible.
+  const offerInstall = !isInstalled() && (isIos() || (/android/i.test(navigator.userAgent) && !!installPrompt));
+  const steps = [...(offerInstall ? ['install'] : []), 'name', 'spot', 'list'];
+  let at = 0, born = 0, mine = db.lastListType === 'custom';
+  const ov = h('div', {});
+  const finish = () => { db.tourDone = true; save(); ov.remove(); render(); };
+  const go = n => { at = n; draw(); };
+  const tapped = fn => () => { if (Date.now() - born >= 350) fn(); };   // the second tap of a double tap must not act on the next step
+  function draw() {
+    born = Date.now();
+    const step = steps[at], num = at - (offerInstall ? 1 : 0) + 1;
+    let title, body, next = 'Next', keep = () => {}, field = null;
+    if (step === 'install') {
+      title = 'Install iSawIt';
+      body = isIos()
+        ? [h('p', {}, 'Tap ', h('b', {}, 'Share'), ', then ', h('b', {}, 'Add to Home Screen'), '. Then open iSawIt from the new icon.'),
+           h('p', { class: 'note' }, 'Do this before you start recording: the installed app keeps its own data, separate from Safari.')]
+        : [h('p', {}, 'Put iSawIt on your home screen and open it like any other app.')];
+      next = isIos() ? '' : 'Install app';
+      keep = async () => {
+        if (!installPrompt) return go(at + 1);
+        installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        installPrompt = null;
+        if (choice && choice.outcome === 'accepted') go(at + 1); else draw();
+      };
+    } else if (step === 'name') {
+      title = 'What is your name?';
+      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Observer', autocomplete: 'name', value: db.observer || '' });
+      body = [field, h('p', { class: 'note' }, 'It is saved with your sightings, on this phone.')];
+      keep = () => { db.observer = field.value.trim(); save(); go(at + 1); };
+    } else if (step === 'spot') {
+      title = 'Where are you watching?';
+      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Spot name, for example Pond', autocomplete: 'off', value: db.lastSpot || '' });
+      body = [field, h('p', { class: 'note' }, 'A spot is your own name for a place. You can add more later.')];
+      keep = () => {
+        const name = field.value.trim();
+        if (name) {
+          if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) db.spots.push(name);
+          db.lastSpot = allSpots().find(x => x.toLowerCase() === name.toLowerCase());
+          save();
+        }
+        go(at + 1);
+      };
+    } else {
+      title = 'What do you want to log?';
+      const radio = (value, label, note) => h('label', { class: 'opt' },
+        h('input', { type: 'radio', name: 'tourlist', checked: mine === value, onchange: () => { mine = value; draw(); } }),
+        h('span', {}, h('b', {}, label), h('small', {}, note)));
+      body = [
+        radio(false, "A region's species", hasPlaceList() ? `On this phone: ${legacyLists() ? 'Built-in list' : packInfo().name}` : 'A list for your area. It needs internet once.'),
+        mine || legacyLists() ? null : h('button', { type: 'button', class: 'placebtn', onclick: tapped(() => openPlaces(draw)) }, hasPlaceList() ? 'Manage regions' : 'Download a region'),
+        radio(true, 'My list', 'Your own species, added as you go or imported.'),
+        h('p', { class: 'note' }, 'Help is at the top of the start screen: How to use.')];
+      next = 'Go to start screen';
+      keep = () => {
+        db.lastListType = mine ? 'custom' : db.lastListType === 'full' ? 'full' : 'quick';
+        finish();
+      };
+    }
+    ov.className = field ? 'overlay top' : 'overlay';
+    const box = h('form', { class: 'dialog aboutbox tourbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1',
+        onsubmit: e => { e.preventDefault(); tapped(keep)(); } },
+      step === 'install' ? null : h('small', {}, `${num} of 3`),
+      h('h2', {}, title), ...body.filter(Boolean),
+      next ? h('button', { class: 'primary', type: 'submit' }, next) : null,
+      h('div', { class: 'tournav' },
+        at ? h('button', { class: 'link', type: 'button', onclick: tapped(() => go(at - 1)) }, '‹ Back') : h('span', {}),
+        h('button', { class: 'link', type: 'button', onclick: tapped(step === 'install' ? () => go(at + 1) : finish) }, step === 'install' ? 'Skip' : 'Skip setup')));
+    ov.replaceChildren(box);
+    (field || box).focus();
+  }
+  document.body.append(ov);
+  draw();
 }
 function openPrivacy() {
   if (document.querySelector('.privacybox')) return;
@@ -1339,9 +1421,8 @@ function renderHome() {
   };
 
   // Install help, only in the browser, below Start session.
-  // iPadOS calls itself a Mac, hence the touch check. iPhone and iPad have no install window, so we show the steps.
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  // iPhone and iPad have no install window, so we show the steps.
+  const ios = isIos(), installed = isInstalled();
   const install = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); };
   const installRow = installed ? null
     : installPrompt ? h('button', { class: 'primary install', onclick: install }, 'Install app')
@@ -1384,7 +1465,7 @@ function renderHome() {
         h('button', { onclick: openAbout }, 'About'),
         h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
-  showLicence();
+  db.licenceOk === LICENCE ? showSetup() : showLicence();
 }
 
 function renderSession(s) {
