@@ -152,6 +152,8 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .tourbox>.primary{margin-top:12px}
 .tourbox>.placebtn{margin:-6px 0 14px 30px}
 .tournav{display:flex;justify-content:space-between;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.primary.nudge{animation:nudge .7s ease-in-out .4s 3}}
+@keyframes nudge{40%{transform:scale(1.06)}}
 .tellbox .chk{margin:14px 0}
 .pills{display:flex;gap:8px;margin-top:16px}
 .pills button{flex:1;min-height:36px;padding:7px 8px;background:#fff;border:1px solid var(--bd);border-radius:999px;font-size:14px;font-weight:700;color:var(--g)}

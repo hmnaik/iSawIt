@@ -1077,12 +1077,12 @@ function showSetup() {
         if (choice && choice.outcome === 'accepted') go(at + 1); else draw();
       };
     } else if (step === 'name') {
-      title = 'What is your name?';
-      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Observer', autocomplete: 'name', value: db.observer || '' });
+      title = 'Observer: enter your name';
+      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Your name', autocomplete: 'name', value: db.observer || '' });
       body = [field, h('p', { class: 'note' }, 'It is saved with your sightings, on this phone.')];
       keep = () => { db.observer = field.value.trim(); save(); go(at + 1); };
     } else if (step === 'spot') {
-      title = 'Where are you watching?';
+      title = 'Where is your observation today?';
       field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Spot name, for example Pond', autocomplete: 'off', value: db.lastSpot || '' });
       body = [field, h('p', { class: 'note' }, 'A spot is your own name for a place. You can add more later.')];
       keep = () => {
@@ -1100,14 +1100,19 @@ function showSetup() {
         h('input', { type: 'radio', name: 'tourlist', checked: mine === value, onchange: () => { mine = value; draw(); } }),
         h('span', {}, h('b', {}, label), h('small', {}, note)));
       body = [
-        radio(false, "A region's species", hasPlaceList() ? `On this phone: ${legacyLists() ? 'Built-in list' : packInfo().name}` : 'A list for your area. It needs internet once.'),
+        radio(false, 'Regional species pack', hasPlaceList() ? `On this phone: ${legacyLists() ? 'Built-in list' : packInfo().name}` : 'A list of species in the selected region. Internet required.'),
         mine || legacyLists() ? null : h('button', { type: 'button', class: 'placebtn', onclick: tapped(() => openPlaces(draw)) }, hasPlaceList() ? 'Manage regions' : 'Download a region'),
-        radio(true, 'My list', 'Your own species, added as you go or imported.'),
-        h('p', { class: 'note' }, 'Help is at the top of the start screen: How to use.')];
+        radio(true, 'My list', 'Your customised list, added as you go or imported.')];
       next = 'Go to start screen';
       keep = () => {
         db.lastListType = mine ? 'custom' : db.lastListType === 'full' ? 'full' : 'quick';
         finish();
+        // Everything is filled in: point at Start session, which is often below the edge of the screen.
+        const start = root.querySelector('main > .primary');
+        if (start && db.observer && db.lastSpot && (mine || hasPlaceList())) {
+          start.scrollIntoView({ block: 'center' });
+          start.classList.add('nudge');
+        }
       };
     }
     ov.className = field ? 'overlay top' : 'overlay';
