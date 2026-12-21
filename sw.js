@@ -1,6 +1,6 @@
 // Offline cache: serve from cache immediately, refresh in the background.
 // Bump CACHE when you change files so old caches are dropped.
-const CACHE = 'isawit-bci-v99';
+const CACHE = 'isawit-bci-v100';
 // 'index.html' is left out on purpose: some hosts redirect it to './', and a cached redirect cannot open a page.
 const SHELL = ['./', 'app.js', 'config.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'isawit-how-to-use.pdf', 'License.txt'];
 

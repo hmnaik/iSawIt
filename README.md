@@ -82,6 +82,7 @@ After each tap, a bar at the bottom shows that sighting. Nothing is recorded unl
 ### Adding a species that isn't listed
 Tap **+** next to the search box, or **+ Add species not in list** (**+ Add species to my list** in a My list session) at the bottom of the list. A name typed in the search box is filled in for you. The group of the current tab is preselected; you can choose any other group, and a new tab appears for it.
 - Enter the **common name**, the **Latin name**, or both. Only one is needed.
+- While you type a common name (two letters or more), up to five matching built-in species of that group are listed. Tap one to fill in both names.
 - If the common name belongs to exactly one built-in species in that group, its Latin name is filled in for you, and you can change it. If several species share the name (for example "Stink bug"), nothing is filled in.
 - Without a Latin name, the common name is used everywhere, also when you switch to Latin names. It is then upright instead of *italic*, so you can see what is missing.
 - To add the Latin name later, use **Rename** (see below), import a list that has both names, or add the species again with both names (this also counts one more).
