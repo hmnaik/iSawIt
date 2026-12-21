@@ -550,8 +550,23 @@ function openSpeciesForm({ title, button, tx, pickGroup, common: c0, latin: l0, 
     msg.textContent = auto && hits.length === 1 ? 'Latin name filled in from the built-in list. You can change it.'
       : auto && hits.length > 1 ? `${hits.length} built-in species share this common name. Add the Latin name if you know it.` : '';
   };
-  common.addEventListener('input', suggest);
-  if (groupSel) groupSel.addEventListener('change', suggest);
+  // While a common name is typed: matching built-in species of the group (the active region's). A tap fills in both names.
+  const matches = h('div', { class: 'matches' });
+  const offer = () => {
+    const q = fold(clean(common));
+    const hits = q.length < 2 ? [] : builtIn(group()).filter(x => x.c && fold(x.c).includes(q));
+    hits.sort((a, b) => fold(b.c).startsWith(q) - fold(a.c).startsWith(q) || a.c.localeCompare(b.c));
+    // Nothing left to choose once the fields hold the only match.
+    const done = hits.length === 1 && sameText(hits[0].c, clean(common)) && sameText(hits[0].n, clean(latin));
+    matches.replaceChildren(...(done ? [] : hits.slice(0, 5)).map(x => h('button', { type: 'button',
+      onpointerdown: e => e.preventDefault(),   // the keyboard stays open
+      onclick: () => {
+        common.value = x.c; latin.value = sameText(x.n, x.c) ? '' : x.n; auto = true;
+        matches.replaceChildren(); msg.className = 'note'; msg.textContent = '';
+      } }, x.c, sameText(x.n, x.c) ? null : h('small', { class: 'latin' }, x.n))));
+  };
+  common.addEventListener('input', () => { suggest(); offer(); });
+  if (groupSel) groupSel.addEventListener('change', () => { suggest(); offer(); });
   latin.addEventListener('input', () => { auto = !latin.value.trim(); msg.textContent = ''; });
   const fail = (text, el) => { msg.className = 'note err'; msg.textContent = text; el.focus(); };
   const submit = ev => {
@@ -568,12 +583,13 @@ function openSpeciesForm({ title, button, tx, pickGroup, common: c0, latin: l0, 
       h('div', { class: 'dlghead' }, h('h2', {}, groupSel ? title : `${title} · ${tx}`), groupSel,
         h('button', { class: 'link', type: 'button', onclick: () => ov.remove() }, 'Cancel')),
       h('label', {}, 'Common name', common),
+      matches,
       h('label', {}, 'Latin name (optional)', latin),
       msg,
       h('button', { class: 'primary', type: 'submit' }, button),
       note ? h('p', { class: 'note' }, note) : null));
   document.body.append(ov);
-  if (common.value) suggest();
+  if (common.value) { suggest(); offer(); }
   (!group() ? groupSel : l0 && !c0 ? latin : common).focus();
 }
 
