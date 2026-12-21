@@ -11,7 +11,6 @@ let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
 let moveClosed = false;   // move banner closed; not stored, so it returns when the app is next opened
-let wiggleUntil = 0;      // the Help button wiggles on the first visit; redraws within this time keep the wiggle
 
 // ---------- storage ----------
 function loadDb() {
@@ -694,6 +693,8 @@ const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEa
 
 let noteEv = null;             // sighting shown in the note bar (the latest tap)
 let groupedEv = null;          // sighting whose group size was already set (the × button then hides)
+const FULL_SHOWN = 30;          // most Full-list matches shown under a Quick search
+const BAR_MS = 120000;         // the bar (voice note, ×N) goes this long after the tap
 let rec = null;                // recording in progress
 let saving = null;             // promise while a stopped recording is being written
 let refreshBar = () => {};     // set by renderSession
@@ -968,7 +969,7 @@ const GUIDE = [
     { ol: ['Enter the **observer** name.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
       'Tap **Start session** and wait for a GPS fix (for example **GPS ±6 m**).'] },
-    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note. Press **×N** to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
+    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note, or **×N** to add several individuals at once (both for 2 minutes after a tap). Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1026,6 +1027,110 @@ function openAbout() {
       h('p', { class: 'small' }, 'Licence terms: ', a('License.txt', 'PolyForm Noncommercial 1.0.0', true))));
   document.body.append(ov);
 }
+// Shown on the start screen until agreed to, once per LICENCE number. Raise it only if the terms change.
+// No Close, and tapping outside does nothing. The answer stays on the phone.
+const LICENCE = 1;
+function showLicence() {
+  if (db.licenceOk === LICENCE || document.querySelector('.licencebox')) return;
+  const mail = ['hello', 'isawit.app'].join('@');
+  const agree = () => { db.licenceOk = LICENCE; save(); ov.remove(); showSetup(); };
+  const box = h('div', { class: 'dialog aboutbox licencebox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Free for noncommercial use', tabindex: '-1' },
+    h('h2', {}, 'Free for noncommercial use'),
+    h('p', {}, 'Including research, education, conservation and personal use. Commercial use needs a licence: ', h('a', { href: 'mailto:' + mail }, mail)),
+    h('p', {}, 'iSawIt comes without warranty. Export your data regularly.'),
+    h('p', {}, h('a', { href: 'License.txt', target: '_blank', rel: 'noopener' }, 'Read the full licence')),
+    h('button', { class: 'primary', onclick: agree }, 'I agree'));
+  const ov = h('div', { class: 'overlay' }, box);
+  document.body.append(ov);
+  box.focus();
+}
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPadOS calls itself a Mac
+const isInstalled = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+// First-run setup, only for someone without sessions: install or skip (phones), then name, spot and species list.
+// Everything it asks for can be changed on the start screen.
+function showSetup() {
+  if (db.tourDone || document.querySelector('.tourbox')) return;
+  if (db.sessions.length) { db.tourDone = true; save(); return; }
+  // Android can only offer the button if the browser has said that installing is possible.
+  const offerInstall = !isInstalled() && (isIos() || (/android/i.test(navigator.userAgent) && !!installPrompt));
+  const steps = [...(offerInstall ? ['install'] : []), 'name', 'spot', 'list'];
+  let at = 0, born = 0, mine = db.lastListType === 'custom';
+  const ov = h('div', {});
+  const finish = () => { db.tourDone = true; save(); ov.remove(); render(); };
+  const go = n => { at = n; draw(); };
+  const tapped = fn => () => { if (Date.now() - born >= 350) fn(); };   // the second tap of a double tap must not act on the next step
+  function draw() {
+    born = Date.now();
+    const step = steps[at], num = at - (offerInstall ? 1 : 0) + 1;
+    let title, body, next = 'Next', keep = () => {}, field = null;
+    if (step === 'install') {
+      title = 'Install iSawIt';
+      body = isIos()
+        ? [h('p', {}, 'Tap ', h('b', {}, 'Share'), ', then ', h('b', {}, 'Add to Home Screen'), '. Then open iSawIt from the new icon.'),
+           h('p', { class: 'note' }, 'Do this before you start recording: the installed app keeps its own data, separate from Safari.')]
+        : [h('p', {}, 'Put iSawIt on your home screen and open it like any other app.')];
+      next = isIos() ? '' : 'Install app';
+      keep = async () => {
+        if (!installPrompt) return go(at + 1);
+        installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        installPrompt = null;
+        if (choice && choice.outcome === 'accepted') go(at + 1); else draw();
+      };
+    } else if (step === 'name') {
+      title = 'Observer: enter your name';
+      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Your name', autocomplete: 'name', value: db.observer || '' });
+      body = [field, h('p', { class: 'note' }, 'It is saved with your sightings, on this phone.')];
+      keep = () => { db.observer = field.value.trim(); save(); go(at + 1); };
+    } else if (step === 'spot') {
+      title = 'Where is your observation today?';
+      field = h('input', { type: 'text', 'aria-label': title, placeholder: 'Spot name, for example Pond', autocomplete: 'off', value: db.lastSpot || '' });
+      body = [field, h('p', { class: 'note' }, 'A spot is your own name for a place. You can add more later.')];
+      keep = () => {
+        const name = field.value.trim();
+        if (name) {
+          if (!allSpots().some(x => x.toLowerCase() === name.toLowerCase())) db.spots.push(name);
+          db.lastSpot = allSpots().find(x => x.toLowerCase() === name.toLowerCase());
+          save();
+        }
+        go(at + 1);
+      };
+    } else {
+      title = 'What do you want to log?';
+      const radio = (value, label, note) => h('label', { class: 'opt' },
+        h('input', { type: 'radio', name: 'tourlist', checked: mine === value, onchange: () => { mine = value; draw(); } }),
+        h('span', {}, h('b', {}, label), h('small', {}, note)));
+      body = [
+        radio(false, 'Regional species pack', hasPlaceList() ? `On this phone: ${legacyLists() ? 'Built-in list' : packInfo().name}` : 'A list of species in the selected region. Internet required.'),
+        mine || legacyLists() ? null : h('button', { type: 'button', class: 'placebtn', onclick: tapped(() => openPlaces(draw)) }, hasPlaceList() ? 'Manage regions' : 'Download a region'),
+        radio(true, 'My list', 'Your customised list, added as you go or imported.')];
+      next = 'Go to start screen';
+      keep = () => {
+        db.lastListType = mine ? 'custom' : db.lastListType === 'full' ? 'full' : 'quick';
+        finish();
+        // Everything is filled in: point at Start session, which is often below the edge of the screen.
+        const start = root.querySelector('main > .primary');
+        if (start && db.observer && db.lastSpot && (mine || hasPlaceList())) {
+          start.scrollIntoView({ block: 'center' });
+          start.classList.add('nudge');
+        }
+      };
+    }
+    ov.className = field ? 'overlay top' : 'overlay';
+    const box = h('form', { class: 'dialog aboutbox tourbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1',
+        onsubmit: e => { e.preventDefault(); tapped(keep)(); } },
+      step === 'install' ? null : h('small', {}, `${num} of 3`),
+      h('h2', {}, title), ...body.filter(Boolean),
+      next ? h('button', { class: 'primary', type: 'submit' }, next) : null,
+      h('div', { class: 'tournav' },
+        at ? h('button', { class: 'link', type: 'button', onclick: tapped(() => go(at - 1)) }, '‹ Back') : h('span', {}),
+        h('button', { class: 'link', type: 'button', onclick: tapped(step === 'install' ? () => go(at + 1) : finish) }, step === 'install' ? 'Skip' : 'Skip setup')));
+    ov.replaceChildren(box);
+    (field || box).focus();
+  }
+  document.body.append(ov);
+  draw();
+}
 function openPrivacy() {
   if (document.querySelector('.privacybox')) return;
   const close = () => ov.remove();
@@ -1052,15 +1157,8 @@ function openTell() {
       ...tellNodes()));
   document.body.append(ov);
 }
-// The first-visit card is gone for good once closed, once Help is opened or once a session is started.
-function dismissWelcome() {
-  if (!db.helpSeen) { db.helpSeen = true; save(); }
-  const el = document.querySelector('.welcome');
-  if (el) el.remove();
-}
 function openGuide() {
   if (document.querySelector('.guidebox')) return;
-  dismissWelcome();
   let at = 0, x0 = null;
   const body = h('div', { class: 'cardbody' });
   const dots = h('span', { class: 'dots' });
@@ -1286,7 +1384,6 @@ function renderHome() {
     // Which location list the session used (id and name at the start, so it stays right if the location is removed later).
     if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'STRI Panama (BCI)' : (packInfo() || {}).name || '' };
     db.sessions.push(s);
-    db.helpSeen = true;
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     if (hasPlace) db.lastPackList = listRadioFull.checked ? 'full' : 'quick';
     save();
@@ -1330,9 +1427,8 @@ function renderHome() {
   };
 
   // Install help, only in the browser, below Start session.
-  // iPadOS calls itself a Mac, hence the touch check. iPhone and iPad have no install window, so we show the steps.
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  // iPhone and iPad have no install window, so we show the steps.
+  const ios = isIos(), installed = isInstalled();
   const install = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); };
   const installRow = installed ? null
     : installPrompt ? h('button', { class: 'primary install', onclick: install }, 'Install app')
@@ -1351,19 +1447,10 @@ function renderHome() {
     h('button', { 'aria-label': 'Close', onclick: e => { moveClosed = true; e.currentTarget.parentNode.remove(); } }, '✕'));
 
   const b = t => h('b', {}, t);
-  // First visit only: points at the Help button. People who already have sessions never see it.
-  const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
-    h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
-    h('div', {}, h('b', {}, 'Exploring wildlife?'), h('p', {}, 'Log sightings in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' to learn how to use iSawIt.')),
-    h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
-  if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
-  const wiggle = welcome && Date.now() < wiggleUntil;
-
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt'),
-      h('button', { class: wiggle ? 'helpbtn wiggle' : 'helpbtn', onclick: openGuide, 'aria-label': 'How to use iSawIt' }, 'Help')),
+      h('button', { class: 'helpbtn', onclick: openGuide }, 'How to use')),
     h('main', {},
-      welcome,
       moveBanner,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
@@ -1384,6 +1471,7 @@ function renderHome() {
         h('button', { onclick: openAbout }, 'About'),
         h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
+  db.licenceOk === LICENCE ? showSetup() : showLicence();
 }
 
 function renderSession(s) {
@@ -1485,8 +1573,15 @@ function renderSession(s) {
       } })).trim();
     if (!v) return;
     const n = Number(v);
-    const it = { n: e.sp, c: e.c };
-    for (let i = 1; i < n; i++) s.events.push(newEvent(s, it, e.tx));
+    // The others were seen with the first: they take its time and position, not those of typing the number.
+    const waiting = gps.waiting.includes(e);   // no fresh fix yet: the copies get it together with the first
+    for (let i = 1; i < n; i++) {
+      s.seq = (s.seq || s.events.length) + 1;
+      const copy = { ...e, k: s.seq };
+      delete copy.note;                        // the voice note stays with the first
+      s.events.push(copy);
+      if (waiting) gps.waiting.push(copy);
+    }
     groupedEv = e;
     save(); updateCard(e.sp); updateStats(); refreshBar();
   };
@@ -1558,12 +1653,17 @@ function renderSession(s) {
   // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
   const bar = h('div', { class: 'notebar' });
   const recTime = h('span', {});
-  const tickBar = () => { if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
+  const tickBar = () => {
+    if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`;
+    if (noteEv && bar.style.display !== 'none' && !barAlive(noteEv)) refreshBar();
+  };
+  // Recording or playing keeps the bar until it is finished.
+  const barAlive = e => Date.now() - new Date(e.t) < BAR_MS || !!(rec && rec.e === e) || !!(playing && playing.id === obsId(s, e));
   refreshBar = () => {
-    updateFab();
     const e = noteEv;
-    const show = !!e && !view.edit;
+    const show = !!e && !view.edit && barAlive(e);
     bar.style.display = show ? '' : 'none';
+    updateFab();
     if (!show) return;
     const id = obsId(s, e), on = rec && rec.e === e, play = playing && playing.id === id;
     const btn = (cls, aria, fn, kid) => h('button', { class: cls, 'aria-label': aria, onclick: fn }, kid);
@@ -1597,7 +1697,7 @@ function renderSession(s) {
     const q = fold(view.q.trim());
     const items = (data[view.taxon] || []).filter(it =>
       (view.edit ? view.edit === 'hide' || isOwn(view.taxon, it.n) : !isHidden(view.taxon, it.n)) &&
-      (!q || fold(it.n).includes(q) || fold(it.c || '').includes(q)) &&
+      (!q || fold(labelOf(it, mode)).includes(q)) &&   // only the name on screen: a hit on a hidden name looks wrong
       (!view.seenOnly || countOf(it.n) > 0));
     const nodes = items.map(it => {
       if (view.edit) {
@@ -1625,6 +1725,17 @@ function renderSession(s) {
       cards[it.n] = { card, count, minus };
       return card;
     });
+    // While searching a Quick list, the other matches from the Full list follow the Quick ones. A tap counts it and gives it a card in Quick from then on (see saveSpecies).
+    const tx = view.taxon;
+    const more = !q || isCustom || s.listType === 'full' || view.edit || view.seenOnly ? []
+      : baseListFor(tx, 'full').map(norm).filter(it => fold(labelOf(it, mode)).includes(q) && !(data[tx] || []).some(x => sameText(x.n, it.n)))
+        .sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
+    if (more.length) {
+      nodes.push(h('p', { class: 'empty' }, items.length ? 'More from the full list:' : 'Not in the Quick list. From the full list:'),
+        ...more.slice(0, FULL_SHOWN).map(it => h('div', { class: 'sp' },
+          h('button', { class: 'tap', onclick: () => saveSpecies(tx, it.c || '', it.n) }, nameEl('span', it, mode)))));
+      if (more.length > FULL_SHOWN) nodes.push(h('p', { class: 'empty' }, `${more.length - FULL_SHOWN} more. Type more letters to narrow the search.`));
+    }
     if (!nodes.length) {
       nodes.push(h('p', { class: 'empty' }, view.edit && !q && !view.seenOnly ? 'You have not added any species to this group.' : view.seenOnly ? 'Nothing recorded in this group yet.'
         : (isCustom && !q ? 'My list is empty for this group. Add your first species below.' : 'No match.')));
@@ -1718,7 +1829,7 @@ function renderSession(s) {
 
   // Floating "Edit list" button: one tap opens Hide, Delete, Rename and Switch. Above the voice-note bar while that shows; hidden while the edit bar is showing.
   const fab = h('button', { class: 'fab', onclick: openEditMenu }, 'Edit list');
-  function updateFab() { fab.hidden = !!view.edit; fab.classList.toggle('raised', !!noteEv); }
+  function updateFab() { fab.hidden = !!view.edit; fab.classList.toggle('raised', !!noteEv && bar.style.display !== 'none'); }
   function openEditMenu() {
     if (document.querySelector('.editmenu')) return;
     const close = () => ov.remove();
