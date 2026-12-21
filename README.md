@@ -53,7 +53,7 @@ There are two separate lists on the start screen.
 ### Recording sightings
 - Pick a group tab. Quick and Full have **Bats, Birds, Mammals, Insects**. My list shows only the groups you have put species in (see below).
 - **Tap a species** to count one individual. The number on the card goes up and each tap is timestamped.
-- **Several at once:** after a tap, the bar shows **×N**. Press it and type how many are in the group; the tap you just made counts as one of them, and the app adds the rest. The button then hides for that sighting, so tap the species again for more.
+- **Several at once:** for one minute after a tap, the bar shows **×N**. Press it and type how many are in the group; the tap you just made counts as one of them, and the app adds the rest, with the time and position of that tap. The button then hides for that sighting, so tap the species again for more.
 - Tapped one by mistake? Press **−** on that card to undo the latest one.
 - **Remove several:** press and hold **−** (about half a second), type how many, and confirm once. The newest sightings of that species are removed first. Typing more than the count shows "Invalid entry" in red and changes the number to the count. The confirmation says how many voice notes will be deleted.
 - **Search** finds a species by Latin or common name, and ignores hyphens and apostrophes. The search box stays at the top while you scroll. Press the **Observed** chip beside the search box to show just the species you have recorded in this session.

@@ -694,6 +694,8 @@ const deleteClips = ids => ids.length ? clipStore('readwrite', st => { ids.forEa
 
 let noteEv = null;             // sighting shown in the note bar (the latest tap)
 let groupedEv = null;          // sighting whose group size was already set (the × button then hides)
+const GROUP_MS = 60000;        // the × button is offered this long after the tap
+const canGroup = e => groupedEv !== e && Date.now() - new Date(e.t) < GROUP_MS;
 let rec = null;                // recording in progress
 let saving = null;             // promise while a stopped recording is being written
 let refreshBar = () => {};     // set by renderSession
@@ -1485,8 +1487,15 @@ function renderSession(s) {
       } })).trim();
     if (!v) return;
     const n = Number(v);
-    const it = { n: e.sp, c: e.c };
-    for (let i = 1; i < n; i++) s.events.push(newEvent(s, it, e.tx));
+    // The others were seen with the first: they take its time and position, not those of typing the number.
+    const waiting = gps.waiting.includes(e);   // no fresh fix yet: the copies get it together with the first
+    for (let i = 1; i < n; i++) {
+      s.seq = (s.seq || s.events.length) + 1;
+      const copy = { ...e, k: s.seq };
+      delete copy.note;                        // the voice note stays with the first
+      s.events.push(copy);
+      if (waiting) gps.waiting.push(copy);
+    }
     groupedEv = e;
     save(); updateCard(e.sp); updateStats(); refreshBar();
   };
@@ -1558,7 +1567,11 @@ function renderSession(s) {
   // Bar for the latest sighting: offers a voice note; nothing is recorded until the microphone button is pressed.
   const bar = h('div', { class: 'notebar' });
   const recTime = h('span', {});
-  const tickBar = () => { if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`; };
+  const tickBar = () => {
+    if (rec && rec.t0) recTime.textContent = `● ${fmtSec((Date.now() - rec.t0) / 1000)} / ${fmtSec(rec.max)}`;
+    const mult = bar.querySelector('.mult');
+    if (mult && noteEv && !canGroup(noteEv)) mult.remove();
+  };
   refreshBar = () => {
     updateFab();
     const e = noteEv;
@@ -1579,7 +1592,7 @@ function renderSession(s) {
       on ? btn('', 'Discard voice note', drop, '✕') : e.note ? btn('', 'Delete voice note', drop, '✕') : null,
       h('div', {}, nameEl('b', eventSpecies(e), mode),
         h('small', {}, on ? recTime : e.note ? `✓ Voice note ${fmtSec(e.note.d)}` : `Time: ${localStamp(e.t).slice(11, 16)}`)),
-      !on && groupedEv !== e ? btn('mult', 'Set group size', () => addGroup(e), '×N') : null,
+      !on && canGroup(e) ? btn('mult', 'Set group size', () => addGroup(e), '×N') : null,
       on ? btn('main stop', 'Stop and save voice note', stopRec, '■')
         : e.note ? btn('main play', play ? 'Stop playing' : 'Play voice note', () => togglePlay(id, () => refreshBar()), play ? '■' : '▶')
           : canRecord() ? btn('main mic', 'Record voice note', () => { if (!rec) startRec(s, e); }, icon('mic')) : null].filter(Boolean));
