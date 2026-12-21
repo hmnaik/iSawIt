@@ -1725,13 +1725,13 @@ function renderSession(s) {
       cards[it.n] = { card, count, minus };
       return card;
     });
-    // Nothing in Quick: offer matches from the Full list. A tap counts it and gives it a card in Quick from then on (see saveSpecies).
+    // While searching a Quick list, the other matches from the Full list follow the Quick ones. A tap counts it and gives it a card in Quick from then on (see saveSpecies).
     const tx = view.taxon;
-    const more = nodes.length || !q || isCustom || s.listType === 'full' || view.edit || view.seenOnly ? []
+    const more = !q || isCustom || s.listType === 'full' || view.edit || view.seenOnly ? []
       : baseListFor(tx, 'full').map(norm).filter(it => fold(labelOf(it, mode)).includes(q) && !(data[tx] || []).some(x => sameText(x.n, it.n)))
         .sort((a, b) => labelOf(a, mode).localeCompare(labelOf(b, mode)));
     if (more.length) {
-      nodes.push(h('p', { class: 'empty' }, 'Not in the Quick list. From the full list:'),
+      nodes.push(h('p', { class: 'empty' }, items.length ? 'More from the full list:' : 'Not in the Quick list. From the full list:'),
         ...more.slice(0, FULL_SHOWN).map(it => h('div', { class: 'sp' },
           h('button', { class: 'tap', onclick: () => saveSpecies(tx, it.c || '', it.n) }, nameEl('span', it, mode)))));
       if (more.length > FULL_SHOWN) nodes.push(h('p', { class: 'empty' }, `${more.length - FULL_SHOWN} more. Type more letters to narrow the search.`));
