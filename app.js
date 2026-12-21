@@ -11,7 +11,6 @@ let timerId = null;
 let wakeLock = null;
 let installPrompt = null;
 let moveClosed = false;   // move banner closed; not stored, so it returns when the app is next opened
-let wiggleUntil = 0;      // the Help button wiggles on the first visit; redraws within this time keep the wiggle
 
 // ---------- storage ----------
 function loadDb() {
@@ -970,7 +969,7 @@ const GUIDE = [
     { ol: ['Enter the **observer** name.',
       'Pick or add a **spot** (a place name), then pick a **species list**.',
       'Tap **Start session** and wait for a GPS fix (for example **GPS ±6 m**).'] },
-    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note. Press **×N** to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
+    { p: '**Logging tip:** Tap a species name to log sightings. Press the **microphone** to leave a voice note. Press **×N** within a minute to add several individuals at once. Tap **−** to undo a count, or press and hold **−** to remove several. Tap **End** when you are done.' },
     { h: 'Install the app' },
     { ul: ['Android: tap **Install app**. iPhone: Share, then **Add to Home Screen**.',
       'Once installed, the app works offline.'] }] },
@@ -1028,6 +1027,23 @@ function openAbout() {
       h('p', { class: 'small' }, 'Licence terms: ', a('License.txt', 'PolyForm Noncommercial 1.0.0', true))));
   document.body.append(ov);
 }
+// Shown on the start screen until agreed to, once per LICENCE number. Raise it only if the terms change.
+// No Close, and tapping outside does nothing. The answer stays on the phone.
+const LICENCE = 1;
+function showLicence() {
+  if (db.licenceOk === LICENCE || document.querySelector('.licencebox')) return;
+  const mail = ['hello', 'isawit.app'].join('@');
+  const agree = () => { db.licenceOk = LICENCE; save(); ov.remove(); };
+  const box = h('div', { class: 'dialog aboutbox licencebox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Free for noncommercial use', tabindex: '-1' },
+    h('h2', {}, 'Free for noncommercial use'),
+    h('p', {}, 'Including research, education, conservation and personal use. Commercial use needs a licence: ', h('a', { href: 'mailto:' + mail }, mail)),
+    h('p', {}, 'iSawIt comes without warranty. Export your data regularly.'),
+    h('p', {}, h('a', { href: 'License.txt', target: '_blank', rel: 'noopener' }, 'Read the full licence')),
+    h('button', { class: 'primary', onclick: agree }, 'I agree'));
+  const ov = h('div', { class: 'overlay' }, box);
+  document.body.append(ov);
+  box.focus();
+}
 function openPrivacy() {
   if (document.querySelector('.privacybox')) return;
   const close = () => ov.remove();
@@ -1054,15 +1070,8 @@ function openTell() {
       ...tellNodes()));
   document.body.append(ov);
 }
-// The first-visit card is gone for good once closed, once Help is opened or once a session is started.
-function dismissWelcome() {
-  if (!db.helpSeen) { db.helpSeen = true; save(); }
-  const el = document.querySelector('.welcome');
-  if (el) el.remove();
-}
 function openGuide() {
   if (document.querySelector('.guidebox')) return;
-  dismissWelcome();
   let at = 0, x0 = null;
   const body = h('div', { class: 'cardbody' });
   const dots = h('span', { class: 'dots' });
@@ -1288,7 +1297,6 @@ function renderHome() {
     // Which location list the session used (id and name at the start, so it stays right if the location is removed later).
     if (chosenListType !== 'custom') s.pack = { id: packId(), name: legacyLists() ? 'STRI Panama (BCI)' : (packInfo() || {}).name || '' };
     db.sessions.push(s);
-    db.helpSeen = true;
     db.active = s.id; db.observer = observer; db.lastSpot = spotSel.value; db.lastListType = chosenListType; db.lastNameMode = chosenNameMode;
     if (hasPlace) db.lastPackList = listRadioFull.checked ? 'full' : 'quick';
     save();
@@ -1353,19 +1361,10 @@ function renderHome() {
     h('button', { 'aria-label': 'Close', onclick: e => { moveClosed = true; e.currentTarget.parentNode.remove(); } }, '✕'));
 
   const b = t => h('b', {}, t);
-  // First visit only: points at the Help button. People who already have sessions never see it.
-  const welcome = db.helpSeen || db.sessions.length ? null : h('div', { class: 'welcome', role: 'note' },
-    h('img', { src: 'icon.svg', alt: '', width: 40, height: 40 }),
-    h('div', {}, h('b', {}, 'Exploring wildlife?'), h('p', {}, 'Log sightings in one tap with iSawIt.'), h('p', {}, 'First time? Tap ', h('b', {}, 'Help'), ' to learn how to use iSawIt.')),
-    h('button', { 'aria-label': 'Close', onclick: dismissWelcome }, '✕'));
-  if (welcome && !wiggleUntil) wiggleUntil = Date.now() + 2000;
-  const wiggle = welcome && Date.now() < wiggleUntil;
-
   root.replaceChildren(
     h('header', { class: 'home' }, h('img', { src: 'icon.svg', alt: '', width: 36, height: 36 }), h('h1', {}, cfg.title || 'iSawIt'),
-      h('button', { class: wiggle ? 'helpbtn wiggle' : 'helpbtn', onclick: openGuide, 'aria-label': 'How to use iSawIt' }, 'Help')),
+      h('button', { class: 'helpbtn', onclick: openGuide }, 'How to use')),
     h('main', {},
-      welcome,
       moveBanner,
       h('label', {}, 'Observer', obs),
       h('label', {}, 'Spot', spotSel),
@@ -1386,6 +1385,7 @@ function renderHome() {
         h('button', { onclick: openAbout }, 'About'),
         h('button', { onclick: openPrivacy }, 'Privacy')),
       h('p', { class: 'promise' }, b('🔒 Private: your data stays on this device unless you share it.'), h('br'), 'Export your data after each session.')));
+  showLicence();
 }
 
 function renderSession(s) {

@@ -21,7 +21,7 @@ Contact: hello@isawit.app
 
 ## For users
 
-The app has a **Help** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Contact us**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
+On first opening, the app asks you to agree that it is free for noncommercial use only. It has a **How to use** button at the top right of the start screen: three cards (Get started in 3 steps, Species lists, Logging and storing), with a **Download PDF** button for a one-page version. **Contact us**, **About** and **Privacy**, three buttons further down the start screen, each open a card.
 
 ### Getting started
 1. Open https://isawit.app/ in your phone's browser.

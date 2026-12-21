@@ -22,15 +22,6 @@ header.home .helpbtn{margin-left:auto;background:transparent;color:#fff;border:1
 header.sticky{display:flex;justify-content:space-between;align-items:center;gap:12px}
 header.sticky small{display:block;opacity:.9;font-size:13px}
 main{padding:16px;max-width:640px;margin:0 auto}
-.welcome{position:relative;display:flex;gap:12px;align-items:center;margin-bottom:16px;padding:12px;background:var(--g2);border:1.5px solid var(--g);border-radius:12px;line-height:1.4}
-.welcome::before{content:'';position:absolute;top:-8px;right:20px;width:13px;height:13px;background:var(--g2);border:solid var(--g);border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}
-.welcome img{flex:none;border-radius:9px;background:#fff}
-.welcome div{flex:1;min-width:0}
-.welcome div>b{color:var(--g)}
-.welcome p{margin:2px 0 0;font-size:14px}
-.welcome button{flex:none;width:36px;height:36px;border:0;background:none;color:var(--mut)}
-@media(prefers-reduced-motion:no-preference){.helpbtn.wiggle{animation:wiggle .9s ease-in-out .8s}}
-@keyframes wiggle{20%,60%{transform:rotate(-9deg) scale(1.08)}40%,80%{transform:rotate(9deg) scale(1.08)}}
 .move{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;padding:12px;background:#fff4d6;border:1px solid #e0b84c;border-radius:12px;font-size:14px;line-height:1.45}
 .move p{margin:6px 0 0}
 .move button{flex:none;width:36px;height:36px;border:1px solid var(--bd);border-radius:8px;background:#fff}
@@ -152,6 +143,8 @@ h2{font-size:16px;margin:28px 0 8px;color:var(--mut)}
 .aboutbox p{font-size:15px;line-height:1.45;margin:10px 0}
 .aboutbox .small{font-size:13px;color:var(--mut)}
 .aboutbox a{color:var(--g)}
+.licencebox{max-width:360px;outline:0}
+.licencebox h2{color:var(--g)}
 .tellbox .chk{margin:14px 0}
 .pills{display:flex;gap:8px;margin-top:16px}
 .pills button{flex:1;min-height:36px;padding:7px 8px;background:#fff;border:1px solid var(--bd);border-radius:999px;font-size:14px;font-weight:700;color:var(--g)}
