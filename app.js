@@ -1696,7 +1696,7 @@ function renderSession(s) {
     const q = fold(view.q.trim());
     const items = (data[view.taxon] || []).filter(it =>
       (view.edit ? view.edit === 'hide' || isOwn(view.taxon, it.n) : !isHidden(view.taxon, it.n)) &&
-      (!q || fold(it.n).includes(q) || fold(it.c || '').includes(q)) &&
+      (!q || fold(labelOf(it, mode)).includes(q)) &&   // only the name on screen: a hit on a hidden name looks wrong
       (!view.seenOnly || countOf(it.n) > 0));
     const nodes = items.map(it => {
       if (view.edit) {
